@@ -8,17 +8,21 @@
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])
 </head>
 
-<body class="bg-gray-100 text-gray-900">
+<body class="bg-gray-100 text-gray-900 min-h-screen flex flex-col">
     @include('components.navbar')
 
-    <div class="flex">
+    <!-- Main layout wrapper -->
+    <div class="flex flex-1">
+        <!-- Sidebar -->
         @include('components.sidebar')
 
+        <!-- Page content -->
         <main class="flex-1 p-6">
             @yield('content')
         </main>
-        @include('components.footer')
     </div>
+
+    @include('components.footer')
 </body>
 
 </html>
