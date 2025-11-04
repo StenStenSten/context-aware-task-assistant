@@ -1,7 +1,28 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\HabitController;
+use App\Http\Controllers\DashboardController;
 
+// Public welcome page
 Route::get('/', function () {
     return view('welcome');
-});
+})->name('welcome');
+
+// Authentication routes
+Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [AuthController::class, 'login']);
+Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Dashboard (protected)
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware('auth')
+    ->name('dashboard');
+
+// Tasks and habits (protected)
+Route::resource('tasks', TaskController::class)->middleware('auth');
+Route::resource('habits', HabitController::class)->middleware('auth');
