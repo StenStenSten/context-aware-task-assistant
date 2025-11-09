@@ -6,6 +6,7 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\HabitController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ForgotPasswordController;
+use App\Http\Controllers\OnboardingController;
 
 // Public welcome page
 Route::get('/', function () {
@@ -30,3 +31,7 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 // Tasks and habits (protected)
 Route::resource('tasks', TaskController::class)->middleware('auth');
 Route::resource('habits', HabitController::class)->middleware('auth');
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/onboarding', [OnboardingController::class, 'index'])->name('onboarding.start');
+});
