@@ -10,11 +10,15 @@
             <h2 class="text-xl font-semibold mb-2">Your Tasks</h2>
             <ul class="list-disc pl-5">
                 @forelse($tasks as $task)
-                    <li>
-                        <a href="{{ route('tasks.edit', $task) }}" class="text-blue-600 hover:underline">
+                    <li class="mb-4">
+                        <a href="{{ route('tasks.edit', $task) }}" class="text-blue-600 hover:underline font-semibold">
                             {{ $task->title }}
                             @if($task->priority) (Priority: {{ $task->priority }}) @endif
                         </a>
+
+                        @if($task->location)
+                            <div id="map-{{ $task->id }}" style="height: 150px; margin-top: 0.5rem;"></div>
+                        @endif
                     </li>
                 @empty
                     <li>No tasks yet.</li>
@@ -37,4 +41,23 @@
             </ul>
         </div>
     </div>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            @foreach($tasks as $task)
+                @if($task->location)
+                    const loc_{{ $task->id }} = {!! json_encode($task->location) !!};
+                    const map_{{ $task->id }} = L.map('map-{{ $task->id }}', { scrollWheelZoom: false }).setView([loc_{{ $task->id }}.lat, loc_{{ $task->id }}.lng], 13);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors'
+                    }).addTo(map_{{ $task->id }});
+                    L.marker([loc_{{ $task->id }}.lat, loc_{{ $task->id }}.lng]).addTo(map_{{ $task->id }});
+                @endif
+            @endforeach
+            });
+    </script>
 @endsection

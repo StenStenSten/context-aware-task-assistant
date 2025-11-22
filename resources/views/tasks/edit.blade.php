@@ -39,12 +39,13 @@
         <input type="datetime-local" name="completed_at" class="border p-2 w-full mb-3"
             value="{{ old('completed_at', $task->completed_at?->format('Y-m-d\TH:i')) }}">
 
-        <label class="block mb-2">Location (JSON)</label>
-        <textarea name="location"
-            class="border p-2 w-full mb-3">{{ old('location', json_encode($task->location)) }}</textarea>
-
-        <label class="block mb-2">Context (JSON)</label>
-        <textarea name="context" class="border p-2 w-full mb-3">{{ old('context', json_encode($task->context)) }}</textarea>
+        <!-- Location Map -->
+        <label class="block mb-2">Location (optional)</label>
+        <button type="button" id="toggleMap" class="bg-gray-300 px-3 py-1 rounded mb-2">
+            Select Location
+        </button>
+        <div id="taskMap" style="height: 300px; display: none;" class="mb-3"></div>
+        <input type="hidden" name="location" id="locationInput" value="{{ old('location', json_encode($task->location)) }}">
 
         <label class="block mb-2">AI Rank</label>
         <input type="number" step="0.01" name="ai_rank" class="border p-2 w-full mb-3"
@@ -52,4 +53,54 @@
 
         <button type="submit" class="bg-green-500 text-white px-4 py-2 rounded">Update Task</button>
     </form>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const toggleBtn = document.getElementById('toggleMap');
+            const mapDiv = document.getElementById('taskMap');
+            let map, marker;
+
+            toggleBtn.addEventListener('click', () => {
+                mapDiv.style.display = 'block';
+                toggleBtn.style.display = 'none';
+
+                if (!map) {
+                    map = L.map('taskMap').setView([0, 0], 2);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors'
+                    }).addTo(map);
+
+                    L.Control.geocoder({ defaultMarkGeocode: false })
+                        .on('markgeocode', function (e) {
+                            const latlng = e.geocode.center;
+                            if (marker) marker.setLatLng(latlng);
+                            else marker = L.marker(latlng).addTo(map);
+                            map.setView(latlng, 13);
+                            document.getElementById('locationInput').value = JSON.stringify({ lat: latlng.lat, lng: latlng.lng });
+                        })
+                        .addTo(map);
+
+                    map.on('click', function (e) {
+                        if (marker) marker.setLatLng(e.latlng);
+                        else marker = L.marker(e.latlng).addTo(map);
+                        document.getElementById('locationInput').value = JSON.stringify({ lat: e.latlng.lat, lng: e.latlng.lng });
+                    });
+
+                    // Load existing location if available
+                    const existing = document.getElementById('locationInput').value;
+                    if (existing) {
+                        const loc = JSON.parse(existing);
+                        marker = L.marker([loc.lat, loc.lng]).addTo(map);
+                        map.setView([loc.lat, loc.lng], 13);
+                    }
+                }
+            });
+        });
+    </script>
 @endsection

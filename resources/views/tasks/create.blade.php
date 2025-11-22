@@ -14,18 +14,20 @@
 
         <label class="block mb-2">Status</label>
         <select name="status" class="border p-2 w-full mb-3">
-            <option value="pending" {{ old('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-            <option value="in_progress" {{ old('status') == 'in_progress' ? 'selected' : '' }}>In Progress</option>
-            <option value="completed" {{ old('status') == 'completed' ? 'selected' : '' }}>Completed</option>
-            <option value="cancelled" {{ old('status') == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+            @foreach(['pending', 'in_progress', 'completed', 'cancelled'] as $status)
+                <option value="{{ $status }}" {{ old('status') == $status ? 'selected' : '' }}>
+                    {{ ucfirst(str_replace('_', ' ', $status)) }}
+                </option>
+            @endforeach
         </select>
 
         <label class="block mb-2">Priority</label>
         <select name="priority" class="border p-2 w-full mb-3">
-            <option value="low" {{ old('priority') == 'low' ? 'selected' : '' }}>Low</option>
-            <option value="medium" {{ old('priority') == 'medium' ? 'selected' : '' }}>Medium</option>
-            <option value="high" {{ old('priority') == 'high' ? 'selected' : '' }}>High</option>
-            <option value="urgent" {{ old('priority') == 'urgent' ? 'selected' : '' }}>Urgent</option>
+            @foreach(['low', 'medium', 'high', 'urgent'] as $priority)
+                <option value="{{ $priority }}" {{ old('priority') == $priority ? 'selected' : '' }}>
+                    {{ ucfirst($priority) }}
+                </option>
+            @endforeach
         </select>
 
         <label class="block mb-2">Due At</label>
@@ -34,15 +36,59 @@
         <label class="block mb-2">Completed At</label>
         <input type="datetime-local" name="completed_at" class="border p-2 w-full mb-3" value="{{ old('completed_at') }}">
 
-        <label class="block mb-2">Location (JSON)</label>
-        <textarea name="location" class="border p-2 w-full mb-3">{{ old('location') }}</textarea>
-
-        <label class="block mb-2">Context (JSON)</label>
-        <textarea name="context" class="border p-2 w-full mb-3">{{ old('context') }}</textarea>
+        <!-- Location Map -->
+        <label class="block mb-2">Location (optional)</label>
+        <button type="button" id="toggleMap" class="bg-gray-300 px-3 py-1 rounded mb-2">
+            Select Location
+        </button>
+        <div id="taskMap" style="height: 300px; display: none;" class="mb-3"></div>
+        <input type="hidden" name="location" id="locationInput" value="{{ old('location') }}">
 
         <label class="block mb-2">AI Rank</label>
         <input type="number" step="0.01" name="ai_rank" class="border p-2 w-full mb-3" value="{{ old('ai_rank', 0) }}">
 
         <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded">Create Task</button>
     </form>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const toggleBtn = document.getElementById('toggleMap');
+            const mapDiv = document.getElementById('taskMap');
+            let map, marker;
+
+            toggleBtn.addEventListener('click', () => {
+                mapDiv.style.display = 'block';
+                toggleBtn.style.display = 'none';
+
+                if (!map) {
+                    map = L.map('taskMap').setView([0, 0], 2);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors'
+                    }).addTo(map);
+
+                    L.Control.geocoder({ defaultMarkGeocode: false })
+                        .on('markgeocode', function (e) {
+                            const latlng = e.geocode.center;
+                            if (marker) marker.setLatLng(latlng);
+                            else marker = L.marker(latlng).addTo(map);
+                            map.setView(latlng, 13);
+                            document.getElementById('locationInput').value = JSON.stringify({ lat: latlng.lat, lng: latlng.lng });
+                        })
+                        .addTo(map);
+
+                    map.on('click', function (e) {
+                        if (marker) marker.setLatLng(e.latlng);
+                        else marker = L.marker(e.latlng).addTo(map);
+                        document.getElementById('locationInput').value = JSON.stringify({ lat: e.latlng.lat, lng: e.latlng.lng });
+                    });
+                }
+            });
+        });
+    </script>
 @endsection
