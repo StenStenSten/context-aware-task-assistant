@@ -25,7 +25,12 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            return redirect()->intended(route('dashboard'));
+
+            if (Auth::user()->onboarding_completed) {
+                return redirect()->intended(route('dashboard'));
+            }
+
+            return redirect()->route('onboarding.start');
         }
 
         return back()->withErrors([
@@ -52,10 +57,12 @@ class AuthController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
+            'onboarding_completed' => false, // ensure default
         ]);
 
         Auth::login($user);
 
+        // Newly registered → always go to onboarding
         return redirect()->route('onboarding.start');
     }
 

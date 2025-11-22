@@ -22,10 +22,19 @@ class OnboardingController extends Controller
             'habits' => 'nullable|array',
         ]);
 
-        UserProfile::updateOrCreate(
+        // Convert habits array to JSON for database
+        $validated['habits'] = $validated['habits'] ? json_encode($validated['habits']) : json_encode([]);
+
+        // Save or update user profile
+        \App\Models\UserProfile::updateOrCreate(
             ['user_id' => auth()->id()],
             $validated
         );
+
+        // Mark onboarding as completed
+        $user = auth()->user();
+        $user->onboarding_completed = true;
+        $user->save();
 
         return response()->json(['success' => true]);
     }

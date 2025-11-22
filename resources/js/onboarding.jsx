@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
 
 export default function Onboarding() {
@@ -11,9 +11,16 @@ export default function Onboarding() {
         habits: [],
     });
 
+    useEffect(() => {
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        if (token) {
+            axios.defaults.headers.common['X-CSRF-TOKEN'] = token;
+        }
+    }, []);
+
     const handleNext = () => {
         if (step === 1 && !formData.workHours) {
-            alert("Please fill in your work hours before continuing.");
+            alert("Please fill in your work hours before continuing."); 
             return;
         }
         if (step < 3) {
@@ -25,7 +32,7 @@ export default function Onboarding() {
 
     const handleSubmit = async () => {
         try {
-            await axios.post("/api/onboarding", formData);
+            await axios.post("/onboarding", formData); 
             window.location.href = "/dashboard";
         } catch (error) {
             console.error(error);
@@ -56,7 +63,9 @@ export default function Onboarding() {
                         type="text"
                         placeholder="When are you most productive?"
                         value={formData.productivityTime}
-                        onChange={(e) => setFormData({ ...formData, productivityTime: e.target.value })}
+                        onChange={(e) =>
+                            setFormData({ ...formData, productivityTime: e.target.value })
+                        }
                     />
                 </div>
             )}

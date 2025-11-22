@@ -32,6 +32,9 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::resource('tasks', TaskController::class)->middleware('auth');
 Route::resource('habits', HabitController::class)->middleware('auth');
 
+// Onboarding routes (protected)
 Route::middleware(['auth'])->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'index'])->name('onboarding.start');
+
+    Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
 });
