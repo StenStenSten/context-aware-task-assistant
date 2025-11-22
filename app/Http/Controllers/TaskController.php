@@ -27,12 +27,14 @@ class TaskController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'due_date' => 'nullable|date',
-            'completed' => 'boolean',
+            'due_at' => 'nullable|date',
+            'status' => 'nullable|in:pending,in_progress,completed,cancelled',
+            'priority' => 'nullable|in:low,medium,high,urgent',
         ]);
 
         $validated['user_id'] = Auth::id();
-        $validated['completed'] = $validated['completed'] ?? false;
+        $validated['status'] = $validated['status'] ?? 'pending';
+        $validated['priority'] = $validated['priority'] ?? 'medium';
 
         Task::create($validated);
 
@@ -61,11 +63,10 @@ class TaskController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'due_date' => 'nullable|date',
-            'completed' => 'boolean',
+            'due_at' => 'nullable|date',
+            'status' => 'required|in:pending,in_progress,completed,cancelled',
+            'priority' => 'required|in:low,medium,high,urgent',
         ]);
-
-        $validated['completed'] = $validated['completed'] ?? false;
 
         $task->update($validated);
 

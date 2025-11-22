@@ -8,17 +8,20 @@ use Illuminate\Support\Facades\Auth;
 
 class HabitController extends Controller
 {
+    // List all habits
     public function index()
     {
         $habits = Habit::where('user_id', Auth::id())->get();
         return view('habits.index', compact('habits'));
     }
 
+    // Show create form
     public function create()
     {
         return view('habits.create');
     }
 
+    // Store a new habit
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -35,18 +38,21 @@ class HabitController extends Controller
         return redirect()->route('habits.index')->with('success', 'Habit created successfully.');
     }
 
+    // Show a specific habit
     public function show(Habit $habit)
     {
         $this->authorize('view', $habit);
         return view('habits.show', compact('habit'));
     }
 
+    // Show edit form
     public function edit(Habit $habit)
     {
         $this->authorize('update', $habit);
         return view('habits.edit', compact('habit'));
     }
 
+    // Update a habit
     public function update(Request $request, Habit $habit)
     {
         $this->authorize('update', $habit);
@@ -64,6 +70,7 @@ class HabitController extends Controller
         return redirect()->route('habits.index')->with('success', 'Habit updated successfully.');
     }
 
+    // Delete a habit
     public function destroy(Habit $habit)
     {
         $this->authorize('delete', $habit);

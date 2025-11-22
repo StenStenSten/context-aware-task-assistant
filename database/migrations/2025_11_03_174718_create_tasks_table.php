@@ -17,7 +17,6 @@ return new class extends Migration {
             $table->dateTime('due_at')->nullable();
             $table->dateTime('completed_at')->nullable();
             $table->json('location')->nullable();
-            $table->json('context')->nullable();
             $table->float('ai_rank')->default(0);
             $table->timestamps();
 

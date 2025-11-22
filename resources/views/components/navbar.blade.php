@@ -3,15 +3,45 @@
 
     <div class="flex items-center space-x-4">
         @auth
-            <a href="{{ route('dashboard') }}" class="hover:text-blue-600">Dashboard</a>
-            <a href="{{ route('tasks.index') }}" class="hover:text-blue-600">Tasks</a>
-            <form method="POST" action="{{ route('logout') }}" class="inline">
-                @csrf
-                <button type="submit" class="text-red-500 hover:underline">Logout</button>
-            </form>
+            <div class="relative">
+                <button id="accountButton" class="flex items-center space-x-2 hover:text-blue-600">
+                    <span>{{ auth()->user()->name }}</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+
+                <div id="accountDropdown" class="absolute right-0 mt-2 w-48 bg-white border rounded shadow-lg hidden z-50">
+                    <a href="{{ route('account.edit') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Account
+                        Settings</a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100">
+                            Logout
+                        </button>
+                    </form>
+                </div>
+            </div>
         @else
             <a href="{{ route('login') }}" class="hover:text-blue-600">Login</a>
             <a href="{{ route('register') }}" class="hover:text-blue-600">Register</a>
         @endauth
     </div>
 </nav>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const button = document.getElementById('accountButton');
+        const dropdown = document.getElementById('accountDropdown');
+
+        button.addEventListener('click', function () {
+            dropdown.classList.toggle('hidden');
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!button.contains(e.target) && !dropdown.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
+        });
+    });
+</script>

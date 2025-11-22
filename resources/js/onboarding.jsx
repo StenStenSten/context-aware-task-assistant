@@ -5,6 +5,7 @@ export default function Onboarding() {
     const [step, setStep] = useState(1);
     const [formData, setFormData] = useState({
         workHours: "",
+        workHoursCustom: "",
         productivityTime: "",
         notificationPreference: "",
         useLocation: false,
@@ -20,7 +21,11 @@ export default function Onboarding() {
 
     const handleNext = () => {
         if (step === 1 && !formData.workHours) {
-            alert("Please fill in your work hours before continuing."); 
+            alert("Please select your work hours before continuing.");
+            return;
+        }
+        if (step === 2 && !formData.productivityTime) {
+            alert("Please select your most productive time before continuing.");
             return;
         }
         if (step < 3) {
@@ -32,7 +37,11 @@ export default function Onboarding() {
 
     const handleSubmit = async () => {
         try {
-            await axios.post("/onboarding", formData); 
+            const payload = { 
+                ...formData, 
+                workHours: formData.workHours === "flexible" ? formData.workHoursCustom : formData.workHours
+            };
+            await axios.post("/onboarding", payload);
             window.location.href = "/dashboard";
         } catch (error) {
             console.error(error);
@@ -45,28 +54,51 @@ export default function Onboarding() {
             {step === 1 && (
                 <div>
                     <h2 className="text-xl font-bold mb-3">Step 1: Work Info</h2>
-                    <input
+                    <label className="block mb-1 font-medium">Select your typical work hours:</label>
+                    <select
                         className="border p-2 w-full mb-3"
-                        type="text"
-                        placeholder="Typical work hours (e.g. 9am–5pm)"
                         value={formData.workHours}
                         onChange={(e) => setFormData({ ...formData, workHours: e.target.value })}
-                    />
+                    >
+                        <option value="">-- Select Work Hours --</option>
+                        <option value="8:00–16:00">8:00 AM – 4:00 PM</option>
+                        <option value="9:00–17:00">9:00 AM – 5:00 PM</option>
+                        <option value="10:00–18:00">10:00 AM – 6:00 PM</option>
+                        <option value="flexible">Flexible / Other</option>
+                    </select>
+                    {formData.workHours === "flexible" && (
+                        <input
+                            type="text"
+                            className="border p-2 w-full mb-3"
+                            placeholder="Enter your custom work hours"
+                            value={formData.workHoursCustom}
+                            onChange={(e) =>
+                                setFormData({ ...formData, workHoursCustom: e.target.value })
+                            }
+                        />
+                    )}
                 </div>
             )}
 
             {step === 2 && (
                 <div>
                     <h2 className="text-xl font-bold mb-3">Step 2: Productivity</h2>
-                    <input
-                        className="border p-2 w-full mb-3"
-                        type="text"
-                        placeholder="When are you most productive?"
-                        value={formData.productivityTime}
-                        onChange={(e) =>
-                            setFormData({ ...formData, productivityTime: e.target.value })
-                        }
-                    />
+                    <label className="block mb-1 font-medium">When are you most productive?</label>
+                    <div className="space-y-2 mb-3">
+                        {["Morning", "Afternoon", "Evening", "Night"].map((time) => (
+                            <label key={time} className="inline-flex items-center">
+                                <input
+                                    type="radio"
+                                    name="productivityTime"
+                                    value={time}
+                                    checked={formData.productivityTime === time}
+                                    onChange={(e) => setFormData({ ...formData, productivityTime: e.target.value })}
+                                    className="mr-2"
+                                />
+                                {time}
+                            </label>
+                        ))}
+                    </div>
                 </div>
             )}
 
@@ -91,11 +123,6 @@ export default function Onboarding() {
             <button
                 onClick={handleNext}
                 className="bg-blue-500 text-white px-4 py-2 rounded"
-                disabled={
-                    (step === 1 && !formData.workHours) ||
-                    (step === 2 && !formData.productivityTime) ||
-                    (step === 3 && !formData.notificationPreference)
-                }
             >
                 {step < 3 ? "Next" : "Finish"}
             </button>
