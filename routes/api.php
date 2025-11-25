@@ -24,6 +24,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/account', [AuthController::class, 'updateAccount']);
 });
 
+
+// Api test route
 Route::get('/test', function () {
     return ['message' => 'API routes loaded!'];
 });
