@@ -7,6 +7,7 @@ use App\Http\Controllers\HabitController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\ChatController;
 
 // Public welcome page
 Route::get('/', function () {
@@ -45,4 +46,10 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/account', [App\Http\Controllers\AccountController::class, 'edit'])->name('account.edit');
     Route::put('/account', [App\Http\Controllers\AccountController::class, 'update'])->name('account.update');
+});
+
+// Chat feature (protected)
+Route::middleware('auth')->group(function () {
+    Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::post('/chat/send', [ChatController::class, 'send'])->name('chat.send');
 });
