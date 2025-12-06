@@ -8,6 +8,8 @@ if (import.meta.hot) {
     window.__vite_plugin_react_preamble_installed__ = true;
 }
 
+import '../css/app.css';
+
 
 import './bootstrap';
 import { createRoot } from 'react-dom/client';

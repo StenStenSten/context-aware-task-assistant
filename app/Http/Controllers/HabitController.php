@@ -26,7 +26,7 @@ class HabitController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'frequency' => 'nullable|string|max:100', // e.g., daily, weekly
+            'frequency' => 'nullable|string|max:50',
             'completed_today' => 'boolean',
         ]);
 

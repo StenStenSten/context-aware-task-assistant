@@ -3,6 +3,7 @@
         <li><a href="{{ route('dashboard') }}" class="block p-2 hover:bg-gray-700 rounded">Dashboard</a></li>
         <li><a href="{{ route('tasks.index') }}" class="block p-2 hover:bg-gray-700 rounded">Tasks</a></li>
         <li><a href="{{ route('habits.index') }}" class="block p-2 hover:bg-gray-700 rounded">Habits</a></li>
+        <li><a href="{{ route('calendar.index') }}" class="block p-2 hover:bg-gray-700 rounded">Calendar</a></li>
         <li><a href="{{ route('chat.index') }}" class="block p-2 hover:bg-gray-700 rounded">AI Chatbot</a></li>
     </ul>
 </aside>

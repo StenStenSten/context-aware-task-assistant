@@ -12,7 +12,7 @@ return new class extends Migration {
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->string('name');
             $table->text('description')->nullable();
-            $table->enum('frequency', ['daily', 'weekly', 'monthly', 'custom'])->default('daily');
+            $table->string('frequency')->nullable();
             $table->json('context')->nullable();
             $table->dateTime('last_completed_at')->nullable();
             $table->dateTime('next_suggested_at')->nullable();
