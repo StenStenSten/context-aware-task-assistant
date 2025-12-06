@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Socialite\Facades\Socialite;
 
 class AuthController extends Controller
 {
@@ -75,5 +76,44 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect(route('login'));
+    }
+
+    // --- GOOGLE OAUTH ---
+
+    /**
+     * Redirect the user to Google's OAuth page.
+     */
+    public function redirectToGoogle()
+    {
+        return Socialite::driver('google')->redirect();
+    }
+
+    /**
+     * Handle Google OAuth callback.
+     */
+    public function handleGoogleCallback()
+    {
+        try {
+            $googleUser = Socialite::driver('google')->stateless()->user();
+        } catch (\Exception $e) {
+            return redirect()->route('login')->withErrors([
+                'google' => 'Unable to login using Google. Please try again.'
+            ]);
+        }
+
+        // Find or create the user
+        $user = User::updateOrCreate(
+            ['email' => $googleUser->getEmail()],
+            [
+                'name' => $googleUser->getName(),
+                'google_id' => $googleUser->getId(),
+                'avatar' => $googleUser->getAvatar(),
+                'onboarding_completed' => true, // assume Google login bypasses onboarding
+            ]
+        );
+
+        Auth::login($user);
+
+        return redirect()->route('dashboard');
     }
 }

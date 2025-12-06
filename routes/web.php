@@ -9,6 +9,8 @@ use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CalendarController;
+use Laravel\Socialite\Facades\Socialite;
+use Illuminate\Support\Facades\Auth;
 
 // Public welcome page
 Route::get('/', function () {
@@ -60,3 +62,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/calendar', [App\Http\Controllers\CalendarController::class, 'index'])->name('calendar.index');
     Route::get('/calendar/events', [CalendarController::class, 'events'])->name('calendar.events');
 });
+
+
+// Google OAuth routes
+Route::get('/auth/google', [AuthController::class, 'redirectToGoogle']);
+Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback']);
+
+
