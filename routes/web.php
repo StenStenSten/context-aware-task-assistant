@@ -69,3 +69,7 @@ Route::get('/auth/google', [AuthController::class, 'redirectToGoogle']);
 Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback']);
 
 
+// Fetch unread notifications (protected)
+Route::get('/notifications/unread', function () {
+    return auth()->user()->unreadNotifications()->latest()->get();
+})->middleware('auth');

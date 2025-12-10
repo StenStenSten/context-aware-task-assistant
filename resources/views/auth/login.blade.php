@@ -27,7 +27,23 @@
             </a>
         </div>
 
-        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded w-full">Login</button>
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded w-full">
+            Login
+        </button>
+
+        {{-- Separator --}}
+        <div class="flex items-center my-4">
+            <div class="flex-grow border-t"></div>
+            <span class="mx-2 text-gray-500 text-sm">or</span>
+            <div class="flex-grow border-t"></div>
+        </div>
+
+        {{-- Google Login Button --}}
+        <a href="{{ url('auth/google') }}"
+            class="flex items-center justify-center gap-2 border border-gray-300 px-4 py-2 rounded w-full hover:bg-gray-100 transition">
+            <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google logo" class="w-5 h-5">
+            <span>Sign in with Google</span>
+        </a>
 
         <p class="mt-4 text-sm text-center">
             Don’t have an account?

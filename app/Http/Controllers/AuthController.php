@@ -108,12 +108,16 @@ class AuthController extends Controller
                 'name' => $googleUser->getName(),
                 'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
-                'onboarding_completed' => true, // assume Google login bypasses onboarding
             ]
         );
 
         Auth::login($user);
 
-        return redirect()->route('dashboard');
+        // Redirect depending on onboarding progress
+        if ($user->onboarding_completed) {
+            return redirect()->route('dashboard');
+        }
+
+        return redirect()->route('onboarding.start');
     }
 }
