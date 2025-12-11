@@ -59,3 +59,5 @@ RUN chown -R www-data:www-data /var/www/html \
 # ----------------------------
 EXPOSE 9000
 CMD ["php-fpm"]
+
+RUN echo "opcache.enable=0" > /usr/local/etc/php/conf.d/disable-opcache.ini
