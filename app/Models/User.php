@@ -39,6 +39,11 @@ class User extends Authenticatable
     {
         return $this->hasMany(Habit::class);
     }
+
+    public function googleAccount()
+    {
+        return $this->hasOne(GoogleAccount::class);
+    }
 }
 
 

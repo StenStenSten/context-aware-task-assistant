@@ -11,7 +11,6 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
 
-            // 👇 Onboarding fields
             $table->string('workHours')->nullable();
             $table->string('productivityTime')->nullable();
             $table->string('notificationPreference')->nullable();

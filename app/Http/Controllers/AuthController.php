@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
+use App\Models\GoogleAccount;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Facades\Socialite;
+use Carbon\Carbon;
 
 class AuthController extends Controller
 {
@@ -85,7 +87,15 @@ class AuthController extends Controller
      */
     public function redirectToGoogle()
     {
-        return Socialite::driver('google')->redirect();
+        return Socialite::driver('google')
+            ->scopes([
+                'https://www.googleapis.com/auth/calendar.events',
+            ])
+            ->with([
+                'access_type' => 'offline',
+                'prompt' => 'consent',
+            ])
+            ->redirect();
     }
 
     /**
@@ -101,19 +111,31 @@ class AuthController extends Controller
             ]);
         }
 
-        // Find or create the user
+        // 1. Find or create the user
         $user = User::updateOrCreate(
             ['email' => $googleUser->getEmail()],
             [
                 'name' => $googleUser->getName(),
                 'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
+                'email_verified_at' => now(),
             ]
         );
 
         Auth::login($user);
 
-        // Redirect depending on onboarding progress
+        // 2. Store / update Google tokens
+        $user->googleAccount()->updateOrCreate(
+            ['google_id' => $googleUser->getId()],
+            [
+                'access_token' => $googleUser->token,
+                'refresh_token' => $googleUser->refreshToken
+                    ?? optional($user->googleAccount)->refresh_token,
+                'token_expires_at' => Carbon::now()->addSeconds($googleUser->expiresIn),
+            ]
+        );
+
+        // 3. Redirect depending on onboarding progress
         if ($user->onboarding_completed) {
             return redirect()->route('dashboard');
         }
