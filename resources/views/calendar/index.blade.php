@@ -11,7 +11,6 @@
 @endsection
 
 @section('scripts')
-    <!--include a calendar library later (like FullCalendar) -->
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.7/index.global.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
