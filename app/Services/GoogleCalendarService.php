@@ -42,10 +42,11 @@ class GoogleCalendarService
         return $this->calendarService
             ->events
             ->listEvents($calendarId, [
-                'maxResults' => 50,
+                'maxResults' => 100,
                 'orderBy' => 'startTime',
                 'singleEvents' => true,
                 'timeMin' => now()->toRfc3339String(),
+                'timeMax' => now()->addMonths(12)->toRfc3339String(),
             ])
             ->getItems();
     }

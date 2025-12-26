@@ -38,10 +38,6 @@ class CalendarController extends Controller
             }
         }
 
-        \Log::info('CalendarController@index hit');
-        \Log::info('Events count: ' . count($events));
-
-
         return view('calendar.index', compact('events'));
     }
 

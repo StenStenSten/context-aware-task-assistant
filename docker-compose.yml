@@ -17,6 +17,7 @@ services:
     environment:
       APP_ENV: local
       APP_DEBUG: true
+    command: sh -c "php-fpm & npm run dev"
 
   pgsql:
     image: postgres:16
