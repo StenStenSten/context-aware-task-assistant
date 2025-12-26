@@ -7,10 +7,13 @@ use Illuminate\Support\Facades\Http;
 
 class GoogleTokenService
 {
-    public function getValidAccessToken(GoogleAccount $account): string
+    public function getValidAccessToken(GoogleAccount $account): array
     {
         if ($account->token_expires_at->isFuture()) {
-            return $account->access_token;
+            return [
+                'access_token' => $account->access_token,
+                'expires_in' => $account->token_expires_at->diffInSeconds(now()),
+            ];
         }
 
         $response = Http::asForm()->post(
@@ -30,6 +33,9 @@ class GoogleTokenService
             'token_expires_at' => now()->addSeconds($data['expires_in']),
         ]);
 
-        return $data['access_token'];
+        return [
+            'access_token' => $data['access_token'],
+            'expires_in' => $data['expires_in'],
+        ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Google\Client;
 use Google\Service\Calendar;
+use GuzzleHttp\Client as GuzzleClient;
 
 class GoogleCalendarService
 {
@@ -17,11 +18,22 @@ class GoogleCalendarService
         $this->client->setClientSecret(config('services.google.client_secret'));
         $this->client->addScope(Calendar::CALENDAR);
 
+        $this->client->setHttpClient(
+            new GuzzleClient([
+                'timeout' => 10,
+                'connect_timeout' => 5,
+            ])
+        );
+
         $this->calendarService = new Calendar($this->client);
     }
 
     public function setAccessToken(array $token)
     {
+        if (!isset($token['access_token'])) {
+            throw new \Exception('Invalid Google access token');
+        }
+
         $this->client->setAccessToken($token);
     }
 
