@@ -14,6 +14,7 @@ RUN apt-get update && apt-get install -y \
     libonig-dev \
     libxml2-dev \
     libzip-dev \
+    gnupg2 \
     && docker-php-ext-install pdo pdo_pgsql mbstring zip bcmath gd opcache
 
 # ----------------------------
@@ -38,6 +39,14 @@ RUN docker-php-ext-enable opcache \
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # ----------------------------
+# Install Node.js (LTS) and npm
+# ----------------------------
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y nodejs \
+    && node -v \
+    && npm -v
+
+# ----------------------------
 # Set working directory
 # ----------------------------
 WORKDIR /var/www/html
@@ -55,9 +64,10 @@ RUN chown -R www-data:www-data /var/www/html \
     && chmod -R 755 /var/www/html/bootstrap/cache
 
 # ----------------------------
-# Expose port & start PHP-FPM
+# Expose ports & start PHP-FPM
 # ----------------------------
-EXPOSE 9000
+EXPOSE 9000 5173 8000
 CMD ["php-fpm"]
 
+# Disable opcache (optional override)
 RUN echo "opcache.enable=0" > /usr/local/etc/php/conf.d/disable-opcache.ini
