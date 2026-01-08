@@ -136,5 +136,23 @@ document.addEventListener('DOMContentLoaded', () => {
             item.classList.add('text-gray-600');
         });
     });
+    const badge = document.getElementById('notifBadge');
+
+if (badge) {
+    badge.classList.add('transition', 'duration-300');
+}
+
+document.querySelectorAll('.notification-item').forEach(item => {
+    item.addEventListener('click', async () => {
+        if (!badge) return;
+
+        let count = parseInt(badge.textContent);
+        if (count > 1) {
+            badge.textContent = count - 1;
+        } else {
+            badge.remove();
+        }
+    });
+});
 });
 </script>

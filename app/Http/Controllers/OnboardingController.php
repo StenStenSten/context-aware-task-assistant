@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\UserProfile;
+use App\Notifications\OnboardingIncomplete;
 
 class OnboardingController extends Controller
 {
@@ -22,19 +23,26 @@ class OnboardingController extends Controller
             'habits' => 'nullable|array',
         ]);
 
-        // Convert habits array to JSON for database
-        $validated['habits'] = $validated['habits'] ? json_encode($validated['habits']) : json_encode([]);
-
         // Save or update user profile
-        \App\Models\UserProfile::updateOrCreate(
+        UserProfile::updateOrCreate(
             ['user_id' => auth()->id()],
-            $validated
+            [
+                ...$validated,
+                'habits' => $validated['habits'] ?? [],
+            ]
         );
 
-        // Mark onboarding as completed
         $user = auth()->user();
-        $user->onboarding_completed = true;
-        $user->save();
+
+        // ✅ Mark onboarding as completed
+        $user->update([
+            'onboarding_completed' => true,
+        ]);
+
+        // ✅ Remove onboarding notification
+        $user->notifications()
+            ->where('type', OnboardingIncomplete::class)
+            ->delete();
 
         return response()->json(['success' => true]);
     }

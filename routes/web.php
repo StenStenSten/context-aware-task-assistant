@@ -11,6 +11,7 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CalendarController;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Middleware\EnsureOnboardingNotCompleted;
 
 // Public welcome page
 Route::get('/', function () {
@@ -73,3 +74,16 @@ Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallbac
 Route::get('/notifications/unread', function () {
     return auth()->user()->unreadNotifications()->latest()->get();
 })->middleware('auth');
+
+// Onboarding middleware 
+Route::middleware(['auth'])->group(function () {
+
+    Route::get('/onboarding', [OnboardingController::class, 'index'])
+        ->middleware(EnsureOnboardingNotCompleted::class)
+        ->name('onboarding.start');
+
+    Route::post('/onboarding', [OnboardingController::class, 'store'])
+        ->middleware(EnsureOnboardingNotCompleted::class)
+        ->name('onboarding.store');
+
+});
