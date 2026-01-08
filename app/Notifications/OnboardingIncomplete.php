@@ -18,7 +18,7 @@ class OnboardingIncomplete extends Notification
     public function toDatabase($notifiable)
     {
         return [
-            'type' => 'onboarding_incomplete',
+            'key' => 'onboarding_incomplete',
             'title' => 'Complete your onboarding',
             'message' => 'Please finish your onboarding steps.',
         ];
