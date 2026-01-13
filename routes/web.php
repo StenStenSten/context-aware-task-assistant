@@ -12,6 +12,7 @@ use App\Http\Controllers\CalendarController;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Middleware\EnsureOnboardingNotCompleted;
+use App\Http\Controllers\ShoppingListController;
 
 // Public welcome page
 Route::get('/', function () {
@@ -86,4 +87,19 @@ Route::middleware(['auth'])->group(function () {
         ->middleware(EnsureOnboardingNotCompleted::class)
         ->name('onboarding.store');
 
+});
+
+// Shopping list routes
+Route::middleware('auth')->group(function () {
+    Route::get('/shopping-list', [ShoppingListController::class, 'index'])
+        ->name('shopping.index');
+
+    Route::post('/shopping-list', [ShoppingListController::class, 'store'])
+        ->name('shopping.store');
+
+    Route::patch('/shopping-list/{item}/toggle', [ShoppingListController::class, 'togglePurchased'])
+        ->name('shopping.toggle');
+
+    Route::delete('/shopping-list/{item}', [ShoppingListController::class, 'destroy'])
+        ->name('shopping.destroy');
 });
