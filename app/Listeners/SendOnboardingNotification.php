@@ -19,17 +19,16 @@ class SendOnboardingNotification
             return;
         }
 
-        // Prevent duplicate unread notifications
-        $alreadyNotified = $user->notifications()
+        // Check if there's already an unread notification
+        $hasUnreadNotification = $user->notifications()
             ->where('type', OnboardingIncomplete::class)
             ->whereNull('read_at')
             ->exists();
 
-        if (!$alreadyNotified) {
+        // If no unread notification exists, send a new one
+        // This ensures users are always reminded if they dismiss/read the notification
+        if (!$hasUnreadNotification) {
             $user->notify(new OnboardingIncomplete());
         }
-
-        // Debug log
-        \Log::info('Login listener fired', ['user_id' => $user->id]);
     }
 }
