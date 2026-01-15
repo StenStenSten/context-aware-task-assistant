@@ -12,17 +12,10 @@ import '../css/app.css';
 import './bootstrap';
 import { createRoot } from 'react-dom/client';
 
-import Onboarding from './onboarding';
-import ShoppingList from './components/ShoppingList'; // <-- import your shopping list
+import Onboarding from './onboarding'; 
 
 // Render Onboarding if its root exists
 const onboardingEl = document.getElementById('onboarding-root');
 if (onboardingEl) {
     createRoot(onboardingEl).render(<Onboarding />);
-}
-
-// Render ShoppingList if its root exists
-const shoppingEl = document.getElementById('shopping-list');
-if (shoppingEl) {
-    createRoot(shoppingEl).render(<ShoppingList />);
 }

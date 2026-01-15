@@ -4,28 +4,23 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\TaskApiController;
 use App\Http\Controllers\Api\HabitApiController;
+use App\Http\Controllers\ShoppingListController;
 
-// Public routes
+// Public API auth
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/register', [AuthController::class, 'register']);
 
-// Protected routes (require token)
+// Protected API (SPA / React)
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Tasks API
     Route::apiResource('tasks', TaskApiController::class);
-
-    // Habits API
     Route::apiResource('habits', HabitApiController::class);
 
-    // Account info
     Route::get('/account', [AuthController::class, 'account']);
     Route::put('/account', [AuthController::class, 'updateAccount']);
+
 });
 
-
-// Api test route
-Route::get('/test', function () {
-    return ['message' => 'API routes loaded!'];
-});
+// Test
+Route::get('/test', fn() => ['message' => 'API routes loaded']);

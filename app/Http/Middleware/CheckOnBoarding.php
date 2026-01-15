@@ -9,7 +9,8 @@ class CheckOnboarding
 {
     public function handle(Request $request, Closure $next)
     {
-        if (auth()->check() && !auth()->user()->profile) {
+        // Skip redirect if already on onboarding
+        if (auth()->check() && !auth()->user()->profile && $request->route()->getName() !== 'onboarding.start') {
             return redirect()->route('onboarding.start');
         }
 

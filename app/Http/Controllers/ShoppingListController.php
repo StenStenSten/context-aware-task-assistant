@@ -7,8 +7,8 @@ use App\Models\ShoppingItem;
 
 class ShoppingListController extends Controller
 {
-    // Show all items
-    public function index()
+    // Show shopping page
+    public function showPage()
     {
         $items = ShoppingItem::orderBy('created_at', 'desc')->get();
         return view('shopping.index', compact('items'));
@@ -17,12 +17,16 @@ class ShoppingListController extends Controller
     // Add a new item
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:255',
             'quantity' => 'required|integer|min:1',
         ]);
 
-        ShoppingItem::create($request->all());
+        ShoppingItem::create([
+            'name' => $data['name'],
+            'quantity' => $data['quantity'],
+            'purchased' => false,
+        ]);
 
         return redirect()->back();
     }
