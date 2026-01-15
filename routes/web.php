@@ -63,7 +63,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Shopping page
-Route::middleware('auth')->get('/shopping', [ShoppingListController::class, 'showPage'])->name('shopping.page');
+Route::middleware('auth')->get('/shopping', [ShoppingListController::class, 'showPage'])->name('shopping.index');
 
 // Shopping list actions
 Route::middleware('auth')->prefix('shopping-list')->group(function () {
