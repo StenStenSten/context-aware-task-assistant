@@ -10,24 +10,28 @@ class TaskPolicy
     /**
      * Determine whether the user can view the task.
      */
-    public function view(User $user, Task $task): bool
+    public function view(User $user, Task $task)
     {
-        return $user->id === $task->user_id;
+        if ($task->group_id) {
+            return $task->group->users->contains($user);
+        }
+
+        return $task->user_id === $user->id;
     }
 
     /**
      * Determine whether the user can update the task.
      */
-    public function update(User $user, Task $task): bool
+    public function update(User $user, Task $task)
     {
-        return $user->id === $task->user_id;
+        return $this->view($user, $task);
     }
 
     /**
      * Determine whether the user can delete the task.
      */
-    public function delete(User $user, Task $task): bool
+    public function delete(User $user, Task $task)
     {
-        return $user->id === $task->user_id;
+        return $this->view($user, $task);
     }
 }

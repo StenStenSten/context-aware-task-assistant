@@ -11,6 +11,9 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Middleware\EnsureOnboardingNotCompleted;
 use App\Http\Controllers\ShoppingListController;
+use App\Http\Controllers\GroupTaskController;
+use App\Http\Controllers\GroupController;
+use App\Http\Controllers\GroupInvitationController;
 
 // Public welcome page
 Route::get('/', function () {
@@ -75,3 +78,23 @@ Route::middleware('auth')->prefix('shopping-list')->group(function () {
     Route::patch('{item}/toggle', [ShoppingListController::class, 'togglePurchased'])->name('shopping.toggle');
     Route::delete('{item}', [ShoppingListController::class, 'destroy'])->name('shopping.destroy');
 });
+
+// Group routes
+Route::middleware('auth')->group(function () {
+
+    Route::resource('groups', GroupController::class)
+        ->only(['index', 'create', 'store', 'show']);
+
+    Route::post('/groups/{group}/tasks', [GroupTaskController::class, 'store'])
+        ->name('groups.tasks.store');
+});
+
+Route::middleware('auth')->post(
+    '/groups/{group}/invite',
+    [GroupInvitationController::class, 'store']
+)->name('groups.invite.store');
+
+Route::get(
+    '/group-invitations/accept/{token}',
+    [GroupInvitationController::class, 'accept']
+)->name('group-invitations.accept');

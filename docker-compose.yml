@@ -15,7 +15,7 @@ services:
       - pgsql
       - redis
     expose:
-      - "9000"   # PHP-FPM only
+      - "9000"   
     command: php-fpm
 
   vite:

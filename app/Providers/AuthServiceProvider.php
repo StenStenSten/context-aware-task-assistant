@@ -19,6 +19,7 @@ class AuthServiceProvider extends ServiceProvider
     protected $policies = [
         Task::class => TaskPolicy::class,
         Habit::class => HabitPolicy::class,
+        Group::class => GroupPolicy::class,
     ];
 
     /**
