@@ -19,6 +19,7 @@ class OnboardingIncomplete extends Notification
     {
         return [
             'key' => 'onboarding_incomplete',
+            'type' => 'onboarding_incomplete',
             'title' => 'Complete your onboarding',
             'message' => 'Please finish your onboarding steps.',
         ];

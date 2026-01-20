@@ -14,6 +14,7 @@ use App\Http\Controllers\ShoppingListController;
 use App\Http\Controllers\GroupTaskController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\GroupInvitationController;
+use Illuminate\Notifications\DatabaseNotification;
 
 // Public welcome page
 Route::get('/', function () {
@@ -98,3 +99,17 @@ Route::get(
     '/group-invitations/accept/{token}',
     [GroupInvitationController::class, 'accept']
 )->name('group-invitations.accept');
+
+// Mark a notification as read (used by navbar dropdown JS)
+Route::middleware('auth')->post('/notifications/{notification}/read', function (DatabaseNotification $notification) {
+    if (
+        $notification->notifiable_id !== auth()->id() ||
+        $notification->notifiable_type !== get_class(auth()->user())
+    ) {
+        abort(403);
+    }
+
+    $notification->markAsRead();
+
+    return response()->json(['status' => 'ok']);
+})->name('notifications.read');

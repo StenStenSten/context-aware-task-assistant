@@ -17,7 +17,7 @@ class GroupInvitationNotification extends Notification
 
     public function via($notifiable)
     {
-        // If notifiable is a User → database
+        // If notifiable is a User → database notification
         if ($notifiable instanceof \App\Models\User) {
             return ['database'];
         }
@@ -29,6 +29,9 @@ class GroupInvitationNotification extends Notification
     public function toDatabase($notifiable)
     {
         return [
+            'type' => 'group_invitation',
+            'title' => 'Group invitation',
+            'message' => 'You have been invited to join the group: ' . $this->invitation->group->name,
             'group_id' => $this->invitation->group->id,
             'group_name' => $this->invitation->group->name,
             'token' => $this->invitation->token,
