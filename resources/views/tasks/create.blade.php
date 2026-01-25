@@ -33,9 +33,6 @@
         <label class="block mb-2">Due At</label>
         <input type="datetime-local" name="due_at" class="border p-2 w-full mb-3" value="{{ old('due_at') }}">
 
-        <label class="block mb-2">Completed At</label>
-        <input type="datetime-local" name="completed_at" class="border p-2 w-full mb-3" value="{{ old('completed_at') }}">
-
         <!-- Location Map -->
         <label class="block mb-2">Location (optional)</label>
         <button type="button" id="toggleMap" class="bg-gray-300 px-3 py-1 rounded mb-2">
@@ -43,9 +40,6 @@
         </button>
         <div id="taskMap" style="height: 300px; display: none;" class="mb-3"></div>
         <input type="hidden" name="location" id="locationInput" value="{{ old('location') }}">
-
-        <label class="block mb-2">AI Rank</label>
-        <input type="number" step="0.01" name="ai_rank" class="border p-2 w-full mb-3" value="{{ old('ai_rank', 0) }}">
 
         <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded">Create Task</button>
     </form>

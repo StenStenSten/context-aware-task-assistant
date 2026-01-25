@@ -31,13 +31,19 @@
             @endforeach
         </select>
 
+        <label class="block mb-2">Assign to Group (optional)</label>
+        <select name="group_id" class="border p-2 w-full mb-3">
+            <option value="" {{ old('group_id', $task->group_id) ? '' : 'selected' }}>No group</option>
+            @foreach(($userGroups ?? collect()) as $group)
+                <option value="{{ $group->id }}" {{ (string) old('group_id', $task->group_id) === (string) $group->id ? 'selected' : '' }}>
+                    {{ $group->name }}
+                </option>
+            @endforeach
+        </select>
+
         <label class="block mb-2">Due At</label>
         <input type="datetime-local" name="due_at" class="border p-2 w-full mb-3"
             value="{{ old('due_at', $task->due_at?->format('Y-m-d\TH:i')) }}">
-
-        <label class="block mb-2">Completed At</label>
-        <input type="datetime-local" name="completed_at" class="border p-2 w-full mb-3"
-            value="{{ old('completed_at', $task->completed_at?->format('Y-m-d\TH:i')) }}">
 
         <!-- Location Map -->
         <label class="block mb-2">Location (optional)</label>
@@ -46,10 +52,6 @@
         </button>
         <div id="taskMap" style="height: 300px; display: none;" class="mb-3"></div>
         <input type="hidden" name="location" id="locationInput" value="{{ old('location', json_encode($task->location)) }}">
-
-        <label class="block mb-2">AI Rank</label>
-        <input type="number" step="0.01" name="ai_rank" class="border p-2 w-full mb-3"
-            value="{{ old('ai_rank', $task->ai_rank) }}">
 
         <button type="submit" class="bg-green-500 text-white px-4 py-2 rounded">Update Task</button>
     </form>

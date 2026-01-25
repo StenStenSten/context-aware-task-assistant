@@ -14,7 +14,6 @@
                     <th class="border p-2">Status</th>
                     <th class="border p-2">Priority</th>
                     <th class="border p-2">Due At</th>
-                    <th class="border p-2">AI Rank</th>
                     <th class="border p-2">Actions</th>
                 </tr>
             </thead>
@@ -25,7 +24,6 @@
                         <td class="border p-2">{{ ucfirst($task->status) }}</td>
                         <td class="border p-2">{{ ucfirst($task->priority) }}</td>
                         <td class="border p-2">{{ $task->due_at?->format('Y-m-d H:i') ?? '-' }}</td>
-                        <td class="border p-2">{{ $task->ai_rank }}</td>
                         <td class="border p-2 flex gap-2">
                             <a href="{{ route('tasks.edit', $task) }}" class="bg-yellow-500 text-white px-2 py-1 rounded">Edit</a>
                             <form action="{{ route('tasks.destroy', $task) }}" method="POST"

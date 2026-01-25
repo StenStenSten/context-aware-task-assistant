@@ -22,9 +22,7 @@ class TaskApiController extends Controller
             'status' => 'required|in:pending,in_progress,completed,cancelled',
             'priority' => 'required|in:low,medium,high,urgent',
             'due_at' => 'nullable|date',
-            'completed_at' => 'nullable|date',
             'location' => 'nullable|array',
-            'ai_rank' => 'nullable|numeric',
         ]);
 
         $validated['user_id'] = $request->user()->id;
@@ -49,9 +47,7 @@ class TaskApiController extends Controller
             'status' => 'sometimes|required|in:pending,in_progress,completed,cancelled',
             'priority' => 'sometimes|required|in:low,medium,high,urgent',
             'due_at' => 'nullable|date',
-            'completed_at' => 'nullable|date',
             'location' => 'nullable|array',
-            'ai_rank' => 'nullable|numeric',
         ]);
 
         $task->update($validated);

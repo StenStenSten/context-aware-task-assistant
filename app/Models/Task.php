@@ -8,20 +8,18 @@ class Task extends Model
 {
     protected $fillable = [
         'user_id',
+        'group_id',
         'title',
         'description',
         'status',
         'priority',
         'due_at',
-        'completed_at',
         'location',
-        'ai_rank',
     ];
 
     protected $casts = [
         'location' => 'array',
         'due_at' => 'datetime',
-        'completed_at' => 'datetime',
     ];
 
     public function user()

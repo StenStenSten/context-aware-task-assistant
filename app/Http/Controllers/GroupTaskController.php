@@ -17,7 +17,10 @@ class GroupTaskController extends Controller
         ]);
 
         $group->tasks()->create([
+            'user_id' => Auth::id(),
             'title' => $request->title,
+            'status' => 'pending',
+            'priority' => 'medium',
         ]);
 
         return back();
