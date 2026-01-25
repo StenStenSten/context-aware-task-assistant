@@ -15,6 +15,7 @@ use App\Http\Controllers\GroupTaskController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\GroupInvitationController;
 use Illuminate\Notifications\DatabaseNotification;
+use App\Http\Controllers\HelpCenterController;
 
 // Public welcome page
 Route::get('/', function () {
@@ -113,3 +114,7 @@ Route::middleware('auth')->post('/notifications/{notification}/read', function (
 
     return response()->json(['status' => 'ok']);
 })->name('notifications.read');
+
+// Helpcenter route
+Route::get('/help-center', [HelpCenterController::class, 'index'])
+    ->name('helpcenter.index');

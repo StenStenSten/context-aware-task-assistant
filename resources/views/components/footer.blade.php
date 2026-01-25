@@ -26,7 +26,7 @@
             <div>
                 <h2 class="text-white text-lg font-semibold mb-4">Support</h2>
                 <ul class="space-y-2 text-sm">
-                    <li><a href="#" class="hover:text-white">Help Center</a></li>
+                    <li><a href={{ route('helpcenter.index') }} class="hover:text-white">Help Center</a></li>
                     <li><a href="#" class="hover:text-white">Privacy Policy</a></li>
                     <li><a href="#" class="hover:text-white">Terms of Service</a></li>
                 </ul>
