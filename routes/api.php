@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\TaskApiController;
 use App\Http\Controllers\Api\HabitApiController;
-use App\Http\Controllers\ShoppingListController;
+use App\Http\Controllers\Api\GroupController;
 
 // Public API auth
 Route::post('/login', [AuthController::class, 'login']);
@@ -24,3 +24,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
 // Test
 Route::get('/test', fn() => ['message' => 'API routes loaded']);
+
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/groups', [GroupController::class, 'index']);
+    Route::post('/groups', [GroupController::class, 'store']);
+    Route::get('/groups/{group}', [GroupController::class, 'show']);
+});
