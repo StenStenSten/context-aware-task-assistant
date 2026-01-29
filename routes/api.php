@@ -31,3 +31,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/groups', [GroupController::class, 'store']);
     Route::get('/groups/{group}', [GroupController::class, 'show']);
 });
+
+Route::post('/login/google', [AuthController::class, 'googleLogin']);

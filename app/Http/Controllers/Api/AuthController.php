@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Http;
 
 class AuthController extends Controller
 {
@@ -26,7 +27,10 @@ class AuthController extends Controller
 
         $token = $user->createToken('api-token')->plainTextToken;
 
-        return response()->json(['user' => $user, 'token' => $token]);
+        return response()->json([
+            'user' => $user,
+            'token' => $token,
+        ]);
     }
 
     public function login(Request $request)
@@ -38,7 +42,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (!$user || !$user->password || !Hash::check($request->password, $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
@@ -46,7 +50,10 @@ class AuthController extends Controller
 
         $token = $user->createToken('api-token')->plainTextToken;
 
-        return response()->json(['user' => $user, 'token' => $token]);
+        return response()->json([
+            'user' => $user,
+            'token' => $token,
+        ]);
     }
 
     public function logout(Request $request)
@@ -64,21 +71,78 @@ class AuthController extends Controller
     public function updateAccount(Request $request)
     {
         $user = $request->user();
+
         $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'email' => 'sometimes|required|email|unique:users,email,' . $user->id,
             'password' => 'nullable|string|min:6|confirmed',
         ]);
 
-        if ($request->has('name'))
+        if ($request->has('name')) {
             $user->name = $request->name;
-        if ($request->has('email'))
+        }
+
+        if ($request->has('email')) {
             $user->email = $request->email;
-        if ($request->filled('password'))
+        }
+
+        if ($request->filled('password')) {
             $user->password = bcrypt($request->password);
+        }
 
         $user->save();
 
         return response()->json($user);
+    }
+
+    /**
+     * Android Google OAuth login
+     */
+    public function googleLogin(Request $request)
+    {
+        $request->validate([
+            'id_token' => 'required|string',
+        ]);
+
+        // 🔐 Verify ID token with Google
+        $googleResponse = Http::get(
+            'https://oauth2.googleapis.com/tokeninfo',
+            ['id_token' => $request->id_token]
+        );
+
+        if (!$googleResponse->ok()) {
+            return response()->json(['message' => 'Invalid Google token'], 401);
+        }
+
+        $googleUser = $googleResponse->json();
+
+        // 🔐 Ensure token was issued for YOUR Android app
+        if (($googleUser['aud'] ?? null) !== env('GOOGLE_ANDROID_CLIENT_ID')) {
+            return response()->json(['message' => 'Invalid token audience'], 401);
+        }
+
+        // 🔎 Required fields
+        if (!isset($googleUser['email'], $googleUser['sub'])) {
+            return response()->json(['message' => 'Invalid Google token payload'], 422);
+        }
+
+        // 👤 Find or create user
+        $user = User::updateOrCreate(
+            ['email' => $googleUser['email']],
+            [
+                'name' => $googleUser['name'] ?? $googleUser['email'],
+                'google_id' => $googleUser['sub'],
+                'email_verified_at' => now(),
+                'password' => null, // Google users don’t use passwords
+            ]
+        );
+
+        // 🔑 Create Sanctum token
+        $token = $user->createToken('api-token')->plainTextToken;
+
+        return response()->json([
+            'user' => $user,
+            'token' => $token,
+        ]);
     }
 }
