@@ -23,6 +23,30 @@
                 {{ $errors->first() }}
             </div>
         @endif
+        <div class="mt-6 flex gap-4">
+            {{-- Delete group button (owner only) --}}
+            @if(auth()->id() === $group->owner_id)
+                <form method="POST" action="{{ route('groups.destroy', $group) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+                        onclick="return confirm('Are you sure you want to delete this group?');">
+                        Delete Group
+                    </button>
+                </form>
+            @endif
+
+            {{-- Leave group button (non-owner) --}}
+            @if(auth()->id() !== $group->owner_id)
+                <form method="POST" action="{{ route('groups.leave', $group) }}">
+                    @csrf
+                    <button type="submit" class="bg-gray-300 text-gray-800 px-4 py-2 rounded hover:bg-gray-400"
+                        onclick="return confirm('Are you sure you want to leave this group?');">
+                        Leave Group
+                    </button>
+                </form>
+            @endif
+        </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
@@ -32,11 +56,32 @@
 
                 <ul class="space-y-2">
                     @foreach($group->users as $user)
-                        <li class="text-gray-700">
-                            {{ $user->name }}
+                        <li class="text-gray-700 flex items-center justify-between">
+                            <div>
+                                {{ $user->name }}
 
-                            @if($user->id === $group->owner_id)
-                                <span class="text-xs text-blue-600">(Owner)</span>
+                                @if($user->id === $group->owner_id)
+                                    <span class="text-xs text-blue-600">(Owner)</span>
+                                @elseif($user->pivot->role === 'admin')
+                                    <span class="text-xs text-green-600">(Admin)</span>
+                                @endif
+                            </div>
+
+                            @if(auth()->id() === $group->owner_id && $user->id !== auth()->id())
+                                <div class="flex gap-2">
+                                    @if($user->pivot->role !== 'admin')
+                                        <form method="POST" action="{{ route('groups.users.make-admin', [$group, $user]) }}">
+                                            @csrf
+                                            <button type="submit" class="text-sm text-green-600 hover:underline">Make Admin</button>
+                                        </form>
+                                    @endif
+
+                                    <form method="POST" action="{{ route('groups.users.transfer-ownership', [$group, $user]) }}">
+                                        @csrf
+                                        <button type="submit" class="text-sm text-blue-600 hover:underline">Transfer
+                                            Ownership</button>
+                                    </form>
+                                </div>
                             @endif
                         </li>
                     @endforeach

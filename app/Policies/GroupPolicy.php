@@ -67,4 +67,9 @@ class GroupPolicy
     {
         return false;
     }
+
+    public function ownerOnly(User $user, Group $group)
+    {
+        return $group->owner_id === $user->id;
+    }
 }

@@ -101,6 +101,15 @@ Route::get(
     [GroupInvitationController::class, 'accept']
 )->name('group-invitations.accept');
 
+Route::post('/groups/{group}/users/{user}/make-admin', [GroupController::class, 'makeAdmin'])->name('groups.users.make-admin');
+Route::post('/groups/{group}/users/{user}/transfer-ownership', [GroupController::class, 'transferOwnership'])->name('groups.users.transfer-ownership');
+
+// Delete the group 
+Route::delete('/groups/{group}', [GroupController::class, 'destroy'])->name('groups.destroy');
+
+// Leave the group 
+Route::post('/groups/{group}/leave', [GroupController::class, 'leave'])->name('groups.leave');
+
 // Mark a notification as read (used by navbar dropdown JS)
 Route::middleware('auth')->post('/notifications/{notification}/read', function (DatabaseNotification $notification) {
     if (
