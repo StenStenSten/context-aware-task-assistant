@@ -7,7 +7,8 @@
         <!-- Add Item Form -->
         <form action="{{ route('shopping.store') }}" method="POST" class="mb-4 flex gap-2">
             @csrf
-            <input type="text" name="name" placeholder="Item name" class="border p-2 rounded flex-1" required>
+            <input type="text" name="name" placeholder="Item name" class="border p-2 rounded flex-1" required
+                autocomplete="off">
             <input type="number" name="quantity" value="1" min="1" class="border p-2 w-20 rounded" required>
             <button type="submit" class="bg-blue-500 text-white px-4 rounded">Add</button>
         </form>

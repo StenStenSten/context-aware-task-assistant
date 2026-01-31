@@ -54,6 +54,10 @@ class User extends Authenticatable
             ->withPivot('role')
             ->withTimestamps();
     }
+    public function tasks()
+    {
+        return $this->hasMany(Task::class);
+    }
 }
 
 

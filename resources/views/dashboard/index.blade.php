@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
+    <h1 class="text-2xl font-bold mb-4">Dashboard</h1>
     <h1 class="text-2xl font-bold mb-6">
         Hello, {{ Auth::user()->name }}!
     </h1>
@@ -42,6 +43,24 @@
         </div>
     </div>
 
+    {{-- Group tasks --}}
+    @foreach($groups as $group)
+        <div class="mb-6">
+            <h2 class="font-semibold">{{ $group->name }}</h2>
+            @if($group->tasks->isEmpty())
+                <p class="text-gray-500">No tasks in this group</p>
+            @else
+                <ul class="ml-4 mt-2 space-y-1">
+                    @foreach($group->tasks as $task)
+                        <li>{{ $task->title }}
+                            <span class="text-gray-400 text-xs">({{ $task->status }})</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    @endforeach
+
     <!-- Leaflet -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
@@ -58,6 +77,6 @@
                     L.marker([loc_{{ $task->id }}.lat, loc_{{ $task->id }}.lng]).addTo(map_{{ $task->id }});
                 @endif
             @endforeach
-            });
+                        });
     </script>
 @endsection

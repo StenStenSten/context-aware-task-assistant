@@ -16,10 +16,18 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        // Fetch tasks and habits for the logged-in user
-        $tasks = Task::where('user_id', $user->id)->orderBy('priority', 'desc')->get();
-        $habits = Habit::where('user_id', $user->id)->get();
+        // Personal tasks
+        $personalTasks = $user->tasks()->latest()->get();
 
-        return view('dashboard.index', compact('tasks', 'habits'));
+        // Group tasks from groups the user belongs to
+        $groups = $user->groups()->with('tasks')->get();
+
+        // Habits
+        $habits = $user->habits()->get();
+
+        // Also, if you want user tasks sorted by priority
+        $tasks = $personalTasks->sortByDesc('priority');
+
+        return view('dashboard.index', compact('tasks', 'personalTasks', 'groups', 'habits'));
     }
 }

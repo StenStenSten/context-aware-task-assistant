@@ -117,6 +117,37 @@
             </div>
 
         </div>
+        <div class="mt-6 bg-white p-6 rounded shadow">
+            <h2 class="font-semibold mb-4">Tasks</h2>
+
+            {{-- Add task form --}}
+            @can('update', $group)
+                <form method="POST" action="{{ route('groups.tasks.store', $group) }}" class="flex gap-2 mb-4">
+                    @csrf
+                    <input type="text" name="title" placeholder="New task" required class="border p-2 rounded flex-1">
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                        Add Task
+                    </button>
+                </form>
+            @endcan
+
+            {{-- Task list --}}
+            @if($group->tasks->isEmpty())
+                <p class="text-gray-500">No tasks yet.</p>
+            @else
+                <ul class="space-y-2">
+                    @foreach($group->tasks as $task)
+                        <li class="border p-2 rounded flex justify-between items-center">
+                            <div>
+                                <span class="font-medium">{{ $task->title }}</span>
+                                <span class="text-gray-400 text-xs ml-2">{{ $task->status }}</span>
+                            </div>
+                            <span class="text-xs text-gray-400">{{ $task->created_at->format('M d, Y') }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
 
     </div>
 @endsection
