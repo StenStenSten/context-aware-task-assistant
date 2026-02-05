@@ -16,6 +16,8 @@ class Habit extends Model
         'description',
         'frequency',
         'context',
+        'lat',
+        'lng',
         'last_completed_at',
         'next_suggested_at',
     ];

@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Habit;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 class HabitApiController extends Controller
 {
+    use AuthorizesRequests;
+
     public function index(Request $request)
     {
         $habits = Habit::where('user_id', $request->user()->id)->get();
@@ -18,8 +21,11 @@ class HabitApiController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
             'frequency' => 'nullable|string|max:100',
-            'completed_today' => 'boolean',
+            'lat' => 'nullable|numeric',
+            'lng' => 'nullable|numeric',
+            'context' => 'nullable|array',
         ]);
 
         $validated['user_id'] = $request->user()->id;
@@ -40,11 +46,16 @@ class HabitApiController extends Controller
 
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
+            'description' => 'nullable|string',
             'frequency' => 'nullable|string|max:100',
-            'completed_today' => 'boolean',
+            'lat' => 'nullable|numeric',
+            'lng' => 'nullable|numeric',
+            'last_completed_at' => 'nullable|date',
+            'context' => 'nullable|array',
         ]);
 
         $habit->update($validated);
+
         return response()->json($habit);
     }
 
