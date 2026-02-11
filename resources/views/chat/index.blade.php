@@ -1,53 +1,124 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="max-w-2xl mx-auto mt-10">
-        <h1 class="text-2xl font-bold mb-4">AI Chatbot</h1>
-
-        <div id="chat-box" class="border rounded p-4 h-96 overflow-y-auto bg-gray-50 mb-4"></div>
-
-        <form id="chat-form">
-            @csrf
-            <div class="flex">
-                <input type="text" name="message" id="message-input" class="border p-2 flex-grow rounded-l"
-                    placeholder="Type your message..." required>
-
-                <button type="submit" class="bg-blue-600 text-white px-4 rounded-r">
-                    Send
-                </button>
+    <div
+        class="flex flex-col h-[85vh] max-w-4xl mx-auto my-6 bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-200">
+        <!-- Header -->
+        <div class="bg-blue-600 p-4 text-white flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-robot text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg">Personal Assistant</h1>
+                    <p class="text-xs text-blue-100 flex items-center">
+                        <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse mr-2"></span>
+                        Local AI Active (Llama 3.1)
+                    </p>
+                </div>
             </div>
-        </form>
+        </div>
+
+        <!-- Chat Window -->
+        <div id="chat-box" class="flex-grow overflow-y-auto p-6 space-y-4 bg-gray-50 flex flex-col">
+            <!-- AI Initial Greeting -->
+            <div
+                class="self-start bg-white border border-gray-200 text-gray-800 p-3 rounded-2xl rounded-tl-none shadow-sm max-w-[80%]">
+                Hello! How can I help you with your tasks or habits today?
+            </div>
+        </div>
+
+        <!-- Typing Indicator (Hidden by default) -->
+        <div id="typing-indicator" class="hidden px-6 py-2 text-xs text-gray-500 italic">
+            Assistant is thinking...
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 border-t border-gray-100 bg-white">
+            <form id="chat-form" class="relative">
+                @csrf
+                <input type="text" name="message" id="message-input"
+                    class="w-full border-gray-200 focus:ring-blue-500 focus:border-blue-500 rounded-full pl-4 pr-12 py-3 bg-gray-100"
+                    placeholder="Type your message..." required autocomplete="off">
+                <button type="submit" id="send-btn"
+                    class="absolute right-2 top-1.5 bg-blue-600 hover:bg-blue-700 text-white p-2 rounded-full transition-all flex items-center justify-center w-9 h-9">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 rotate-90" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                </button>
+            </form>
+            <p class="text-[10px] text-gray-400 text-center mt-2">Powered by Ollama</p>
+        </div>
     </div>
 
     <script>
         const form = document.getElementById("chat-form");
         const box = document.getElementById("chat-box");
         const input = document.getElementById("message-input");
+        const indicator = document.getElementById("typing-indicator");
+        const sendBtn = document.getElementById("send-btn");
+
+        // Function to append bubbles
+        function appendMessage(role, text) {
+            const isUser = role === 'user';
+            const msgDiv = document.createElement('div');
+            msgDiv.className = isUser ? 'self-end bg-blue-600 text-white p-3 rounded-2xl rounded-tr-none shadow-md max-w-[80%]'
+                : 'self-start bg-white border border-gray-200 text-gray-800 p-3 rounded-2xl rounded-tl-none shadow-sm max-w-[80%]';
+
+            msgDiv.innerHTML = text;
+            box.appendChild(msgDiv);
+            box.scrollTop = box.scrollHeight;
+        }
 
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
-
             let message = input.value.trim();
             if (!message) return;
 
-            // Add user message
-            box.innerHTML += `<p><strong>You:</strong> ${message}</p>`;
+            // 1. UI: Add User Message & Start Loading
+            appendMessage('user', message);
             input.value = "";
+            input.disabled = true;
+            indicator.classList.remove('hidden');
 
-            const response = await fetch("{{ route('chat.send') }}", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": "{{ csrf_token() }}"
-                },
-                body: JSON.stringify({ message })
-            });
+            // 2. Logic: Get GPS Data (Crucial for your ChatController!)
+            let lat = null, lng = null;
+            try {
+                const position = await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 });
+                });
+                lat = position.coords.latitude;
+                lng = position.coords.longitude;
+            } catch (err) {
+                console.warn("GPS access denied or timeout.");
+            }
 
-            const data = await response.json();
+            // 3. Logic: Fetch from Laravel
+            try {
+                const response = await fetch("{{ route('chat.send') }}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                    },
+                    body: JSON.stringify({ message, lat, lng })
+                });
 
-            // Add AI reply
-            box.innerHTML += `<p><strong>AI:</strong> ${data.reply}</p>`;
-            box.scrollTop = box.scrollHeight;
+                const data = await response.json();
+
+                // 4. UI: Add AI Reply & End Loading
+                appendMessage('ai', data.reply);
+            } catch (error) {
+                appendMessage('ai', 'Error: Could not connect to the AI engine.');
+            } finally {
+                indicator.classList.add('hidden');
+                input.disabled = false;
+                input.focus();
+            }
         });
     </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 @endsection

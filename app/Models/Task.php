@@ -31,4 +31,9 @@ class Task extends Model
     {
         return $this->belongsTo(Group::class);
     }
+
+    public function toAiContext()
+    {
+        return "Task: {$this->title}, Due: {$this->due_at->diffForHumans()}, Priority: {$this->priority}";
+    }
 }

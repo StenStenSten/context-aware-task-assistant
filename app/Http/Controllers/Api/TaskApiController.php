@@ -19,13 +19,17 @@ class TaskApiController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'status' => 'required|in:pending,in_progress,completed,cancelled',
-            'priority' => 'required|in:low,medium,high,urgent',
+            'status' => 'sometimes|in:pending,in_progress,completed,cancelled',
+            'priority' => 'sometimes|in:low,medium,high,urgent',
             'due_at' => 'nullable|date',
             'location' => 'nullable|array',
         ]);
 
         $validated['user_id'] = $request->user()->id;
+
+        $validated['status'] = $request->input('status', 'pending');
+        $validated['priority'] = $request->input('priority', 'medium');
+
         $task = Task::create($validated);
 
         return response()->json($task, 201);

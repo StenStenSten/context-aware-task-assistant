@@ -17,6 +17,8 @@ class User extends Authenticatable
         'email',
         'password',
         'onboarding_completed',
+        'last_lat',
+        'last_lng',
     ];
 
     protected $hidden = [
@@ -57,6 +59,10 @@ class User extends Authenticatable
     public function tasks()
     {
         return $this->hasMany(Task::class);
+    }
+    public function chats()
+    {
+        return $this->hasMany(Chat::class);
     }
 }
 

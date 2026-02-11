@@ -16,6 +16,7 @@ use App\Http\Controllers\GroupController;
 use App\Http\Controllers\GroupInvitationController;
 use Illuminate\Notifications\DatabaseNotification;
 use App\Http\Controllers\HelpCenterController;
+use Cloudstudio\Ollama\Facades\Ollama;
 
 // Public welcome page
 Route::get('/', function () {
@@ -127,3 +128,11 @@ Route::middleware('auth')->post('/notifications/{notification}/read', function (
 // Helpcenter route
 Route::get('/help-center', [HelpCenterController::class, 'index'])
     ->name('helpcenter.index');
+
+Route::get('/test-ai', function () {
+    $response = Ollama::model('llama3.1')
+        ->prompt('Hello! Are you running on the GPU?')
+        ->ask();
+
+    return $response['response'];
+});
