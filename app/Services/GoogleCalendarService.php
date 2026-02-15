@@ -5,6 +5,7 @@ namespace App\Services;
 use Google\Client;
 use Google\Service\Calendar;
 use GuzzleHttp\Client as GuzzleClient;
+use Carbon\Carbon;
 
 class GoogleCalendarService
 {
@@ -16,15 +17,10 @@ class GoogleCalendarService
         $this->client = new Client();
         $this->client->setClientId(config('services.google.client_id'));
         $this->client->setClientSecret(config('services.google.client_secret'));
+
         $this->client->addScope(Calendar::CALENDAR);
 
-        $this->client->setHttpClient(
-            new GuzzleClient([
-                'timeout' => 10,
-                'connect_timeout' => 5,
-            ])
-        );
-
+        $this->client->setHttpClient(new GuzzleClient(['verify' => false]));
         $this->calendarService = new Calendar($this->client);
     }
 
@@ -36,18 +32,37 @@ class GoogleCalendarService
 
         $this->client->setAccessToken($token);
     }
-
     public function listEvents($calendarId = 'primary')
     {
-        return $this->calendarService
-            ->events
-            ->listEvents($calendarId, [
-                'maxResults' => 100,
+        try {
+            return $this->calendarService->events->listEvents($calendarId, [
+                'maxResults' => 250,
                 'orderBy' => 'startTime',
                 'singleEvents' => true,
-                'timeMin' => now()->toRfc3339String(),
-                'timeMax' => now()->addMonths(12)->toRfc3339String(),
-            ])
-            ->getItems();
+                'timeMin' => Carbon::now()->subMonths(3)->startOfMonth()->toRfc3339String(),
+                'timeMax' => Carbon::now()->addYears(1)->toRfc3339String(),
+            ])->getItems();
+        } catch (\Exception $e) {
+            \Log::error("Google API Error for $calendarId: " . $e->getMessage());
+            return [];
+        }
+    }
+    public function listUserCalendars()
+    {
+        return $this->calendarService->calendarList->listCalendarList()->getItems();
+    }
+
+    public function listAllCalendarIds()
+    {
+        $calendarList = $this->calendarService->calendarList->listCalendarList();
+        $list = [];
+        foreach ($calendarList->getItems() as $calendar) {
+            $list[] = [
+                'id' => $calendar->getId(),
+                'summary' => $calendar->getSummary(),
+                'primary' => $calendar->getPrimary()
+            ];
+        }
+        return $list;
     }
 }

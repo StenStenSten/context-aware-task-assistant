@@ -6,16 +6,27 @@ use Illuminate\Http\Request;
 use App\Models\Task;
 use App\Models\Habit;
 use App\Models\Chat;
+use App\Models\ShoppingItem;
 use Cloudstudio\Ollama\Facades\Ollama;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use App\Services\GoogleTokenService;
+use App\Services\GoogleCalendarService;
 use Carbon\Carbon;
 
 class ChatController extends Controller
 {
+    protected $tokenService;
+    protected $calendarService;
+
+    public function __construct(GoogleTokenService $tokenService, GoogleCalendarService $calendarService)
+    {
+        $this->tokenService = $tokenService;
+        $this->calendarService = $calendarService;
+    }
+
     public function index()
     {
-        // Load chat history for the UI
         $history = Chat::where('user_id', Auth::id())
             ->latest()
             ->take(50)
@@ -33,61 +44,68 @@ class ChatController extends Controller
 
         $message = $request->input('message');
 
-        // 1. Handle Location Logic
+        // 1. Handle Location Update
         if ($request->filled('lat') && $request->filled('lng')) {
-            $user->update([
-                'last_lat' => $request->input('lat'),
-                'last_lng' => $request->input('lng')
-            ]);
+            $user->update(['last_lat' => $request->input('lat'), 'last_lng' => $request->input('lng')]);
         }
-
-        // Use the stored location for the AI context 
         $lat = $user->last_lat;
         $lng = $user->last_lng;
 
-        // 2. Get location-specific context 
+        // 2. Fetch Context
+        $fullSchedule = $this->getAiScheduleContext($user);
+        $shoppingList = ShoppingItem::where('user_id', $user->id)->where('purchased', false)->get(['name', 'quantity']);
         $nearbyHabits = ($lat && $lng) ? $this->getNearbyContent($user, $lat, $lng) : collect();
 
-        // 3. Format context for Llama 3.1
-        $locationContext = ($lat && $lng)
-            ? "The user is currently at GPS: ($lat, $lng)."
-            : "GPS location is currently unavailable.";
-
-        if ($nearbyHabits->count() > 0) {
-            $locationNames = $nearbyHabits->pluck('name')->implode(', ');
-            $locationContext .= " They are near locations for these habits: [$locationNames].";
-        }
-
-        // 4. The System Prompt
+        // 3. Build the System Prompt
         $systemPrompt = "
-        You are a personal assistant. 
-        Current Time: " . now()->toDateTimeString() . "
-        Location Context: $locationContext
-        User's Habits: " . $user->habits()->get(['name', 'frequency'])->toJson() . "
-        User's Pending Tasks: " . $user->tasks()->where('status', 'pending')->get(['title', 'due_at'])->toJson() . "
+            You are a professional, friendly, and human-like personal assistant. 
+            Today is " . now($user->timezone)->format('l, F j, Y') . ". 
+            Current time: " . now($user->timezone)->format('H:i') . ".
+            Timezone: " . ($user->timezone ?? 'Europe/Tallinn') . ".
 
-        Goal: Help the user manage tasks and habits. If they are near a habit, suggest it.
-        Respond ONLY in JSON.
-        Example: {\"reply\": \"Text\", \"intent\": \"create_task\", \"action_data\": {\"title\": \"...\"}}";
+            USER CONTEXT:
+            - SCHEDULE: " . json_encode($fullSchedule) . "
+            - SHOPPING LIST: " . $shoppingList->toJson() . "
+            - HABITS: " . $user->habits()->get(['name', 'frequency'])->toJson() . "
 
-        // 5. Talk to GPU
+            INSTRUCTIONS:
+            1. If the user wants to buy something, set intent to 'add_shopping_item'.
+            2. For 'add_shopping_item', if there are multiple items, put them in an 'items' array inside 'action_data'. 
+            3. If the user wants to clear, empty, or remove everything from their shopping list, set intent to 'clear_shopping_list'.
+            4. If the user wants to remove one specific item from the shopping list, set intent to 'remove_shopping_item' and provide the 'name' in 'action_data'.
+            5. If the user asks about their schedule, summarize it warmly. 
+            6. Speak like a real person. Avoid robotic phrases. Instead of 'Task added', say 'Sure thing! I've added those to your list.'
+            7. Dates for 'create_task' must be in 'YYYY-MM-DD HH:MM:SS'.
+
+            CRITICAL: Respond ONLY in JSON.
+            {
+                \"reply\": \"string\",
+                \"intent\": \"create_task|create_habit|add_shopping_item|clear_shopping_list|remove_shopping_item|none\",
+                \"action_data\": {}
+            }";
+
+        // 4. Talk to Qwen 2.5 14B on your GPU
         try {
-            $response = Ollama::model('llama3.1')
+            $response = Ollama::model('qwen2.5:14b')
                 ->format('json')
-                ->options(['temperature' => 0.2])
+                ->options([
+                    'temperature' => 0.2, // Low temperature for higher reliability in intent selection
+                    'num_predict' => 500,
+                ])
                 ->prompt("System Context: $systemPrompt \n\n User Message: $message")
                 ->ask();
 
             $aiData = json_decode($response['response'], true);
 
             if (!$aiData) {
-                return response()->json(['reply' => "I had a parsing error. Try again?"]);
+                Log::error("Failed to decode AI response: " . $response['response']);
+                return response()->json(['reply' => "I'm sorry, I got a bit confused. Could you say that again?"]);
             }
 
-            // 6. Handle Intent 
+            // 5. Process Intent (Tasks, Habits, Shopping, Clearing)
             $this->processIntent($user, $aiData, $lat, $lng);
 
-            // 7. Save to Chat History 
+            // 6. Save Chat History
             Chat::create([
                 'user_id' => $user->id,
                 'message' => $message,
@@ -98,7 +116,7 @@ class ChatController extends Controller
 
         } catch (\Exception $e) {
             Log::error("Ollama Error: " . $e->getMessage());
-            return response()->json(['reply' => "Assistant is currently offline."], 500);
+            return response()->json(['reply' => "I'm having trouble connecting to my brain right now."], 500);
         }
     }
 
@@ -107,23 +125,85 @@ class ChatController extends Controller
         $intent = $aiData['intent'] ?? 'none';
         $data = $aiData['action_data'] ?? [];
 
+        // Clear entire shopping list
+        if ($intent === 'clear_shopping_list') {
+            ShoppingItem::where('user_id', $user->id)->delete();
+            Log::info("User {$user->id} cleared their shopping list via AI.");
+        }
+
+        // Remove a specific shopping item
+        if ($intent === 'remove_shopping_item') {
+            $itemName = $data['name'] ?? $data['item'] ?? '';
+            ShoppingItem::where('user_id', $user->id)
+                ->where('name', 'ILIKE', '%' . $itemName . '%')
+                ->delete();
+        }
+
+        // Add Shopping Items (Supports Single and Multiple)
+        if ($intent === 'add_shopping_item') {
+            $itemsToAdd = isset($data['items']) ? $data['items'] : [$data];
+
+            foreach ($itemsToAdd as $item) {
+                if (isset($item['name']) || isset($item['item'])) {
+                    ShoppingItem::create([
+                        'user_id' => $user->id,
+                        'name' => $item['name'] ?? $item['item'],
+                        'quantity' => $item['quantity'] ?? $item['qty'] ?? 1,
+                        'purchased' => false,
+                    ]);
+                }
+            }
+        }
+
+        if ($intent === 'create_task') {
+            $user->tasks()->create([
+                'user_id' => $user->id,
+                'title' => $data['title'] ?? $data['name'] ?? 'New Task',
+                'due_at' => isset($data['due_at']) ? Carbon::parse($data['due_at'], $user->timezone) : null,
+                'status' => 'pending',
+                'priority' => $data['priority'] ?? 'medium'
+            ]);
+        }
+
         if ($intent === 'create_habit') {
             $user->habits()->create([
+                'user_id' => $user->id,
                 'name' => $data['name'] ?? 'New Habit',
                 'lat' => $lat,
                 'lng' => $lng,
                 'frequency' => $data['frequency'] ?? 'daily',
             ]);
         }
+    }
 
-        if ($intent === 'create_task') {
-            $user->tasks()->create([
-                'title' => $data['title'] ?? $data['name'] ?? 'New Task',
-                'due_at' => isset($data['due_at']) ? Carbon::parse($data['due_at']) : null,
-                'status' => 'pending',
-                'priority' => $data['priority'] ?? 'medium'
-            ]);
+    private function getAiScheduleContext($user)
+    {
+        $context = [];
+        if ($user->googleAccount) {
+            try {
+                $token = $this->tokenService->getValidAccessToken($user->googleAccount);
+                $this->calendarService->setAccessToken($token);
+                foreach ($this->calendarService->listEvents('primary') as $event) {
+                    $context[] = [
+                        'type' => 'Calendar',
+                        'title' => $event->getSummary(),
+                        'time' => $event->getStart()->getDateTime() ?? $event->getStart()->getDate()
+                    ];
+                }
+            } catch (\Exception $e) {
+                Log::warning("Calendar Context Error: " . $e->getMessage());
+            }
         }
+
+        $tasks = Task::where('user_id', $user->id)->where('status', 'pending')->get();
+        foreach ($tasks as $task) {
+            $context[] = [
+                'type' => 'Task',
+                'title' => $task->title,
+                'time' => $task->due_at?->toDateTimeString()
+            ];
+        }
+        return $context;
     }
 
     private function getNearbyContent($user, $lat, $lng)
@@ -131,7 +211,7 @@ class ChatController extends Controller
         return Habit::where('user_id', $user->id)
             ->whereNotNull('lat')->whereNotNull('lng')
             ->selectRaw("*, (6371 * acos(cos(radians(?)) * cos(radians(lat)) * cos(radians(lng) - radians(?)) + sin(radians(?)) * sin(radians(lat)))) AS distance", [$lat, $lng, $lat])
-            ->having('distance', '<', 0.5) // 500 meters
+            ->having('distance', '<', 0.5)
             ->get();
     }
 }

@@ -60,7 +60,7 @@ class AuthController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'onboarding_completed' => false, // ensure default
+            'onboarding_completed' => false,
         ]);
 
         Auth::login($user);
@@ -89,11 +89,12 @@ class AuthController extends Controller
     {
         return Socialite::driver('google')
             ->scopes([
+                'https://www.googleapis.com/auth/calendar',
                 'https://www.googleapis.com/auth/calendar.events',
             ])
             ->with([
                 'access_type' => 'offline',
-                'prompt' => 'consent',
+                'prompt' => 'consent select_account',
             ])
             ->redirect();
     }

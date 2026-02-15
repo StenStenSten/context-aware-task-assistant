@@ -13,7 +13,7 @@
                     <h1 class="font-bold text-lg">Personal Assistant</h1>
                     <p class="text-xs text-blue-100 flex items-center">
                         <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse mr-2"></span>
-                        Local AI Active (Llama 3.1)
+                        Local AI Active (Qwen 2.5)
                     </p>
                 </div>
             </div>
