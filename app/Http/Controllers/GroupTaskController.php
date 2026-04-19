@@ -10,7 +10,7 @@ class GroupTaskController extends Controller
 {
     public function store(Request $request, Group $group)
     {
-        $this->authorize('update', $group); // Only owner/admin
+        $this->authorize('update', $group);
 
         $request->validate([
             'title' => 'required|string|max:255',

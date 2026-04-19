@@ -9,5 +9,10 @@ class ShoppingItem extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'quantity', 'purchased'];
+    protected $fillable = ['user_id', 'name', 'quantity', 'purchased'];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

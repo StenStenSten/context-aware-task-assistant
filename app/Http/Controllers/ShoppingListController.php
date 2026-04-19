@@ -2,19 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\ShoppingItem;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ShoppingListController extends Controller
 {
-    // Show shopping page
     public function showPage()
     {
-        $items = ShoppingItem::orderBy('created_at', 'desc')->get();
+        $items = ShoppingItem::where('user_id', Auth::id())
+            ->orderBy('created_at', 'desc')
+            ->get();
+
         return view('shopping.index', compact('items'));
     }
 
-    // Add a new item
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -23,6 +25,7 @@ class ShoppingListController extends Controller
         ]);
 
         ShoppingItem::create([
+            'user_id' => Auth::id(),
             'name' => $data['name'],
             'quantity' => $data['quantity'],
             'purchased' => false,
@@ -31,19 +34,22 @@ class ShoppingListController extends Controller
         return redirect()->back();
     }
 
-    // Toggle purchased
     public function togglePurchased(ShoppingItem $item)
     {
-        $item->purchased = !$item->purchased;
+        abort_unless($item->user_id === Auth::id(), 403);
+
+        $item->purchased = ! $item->purchased;
         $item->save();
 
         return redirect()->back();
     }
 
-    // Delete an item
     public function destroy(ShoppingItem $item)
     {
+        abort_unless($item->user_id === Auth::id(), 403);
+
         $item->delete();
+
         return redirect()->back();
     }
 }

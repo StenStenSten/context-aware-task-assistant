@@ -30,10 +30,19 @@
             @endforeach
         </select>
 
+        <label class="block mb-2">Assign to group (optional)</label>
+        <select name="group_id" class="border p-2 w-full mb-3">
+            <option value="" {{ old('group_id', $selectedGroupId ?? null) ? '' : 'selected' }}>No group</option>
+            @foreach(($userGroups ?? collect()) as $group)
+                <option value="{{ $group->id }}" {{ (string) old('group_id', $selectedGroupId ?? '') === (string) $group->id ? 'selected' : '' }}>
+                    {{ $group->name }}
+                </option>
+            @endforeach
+        </select>
+
         <label class="block mb-2">Due At</label>
         <input type="datetime-local" name="due_at" class="border p-2 w-full mb-3" value="{{ old('due_at') }}">
 
-        <!-- Location Map -->
         <label class="block mb-2">Location (optional)</label>
         <button type="button" id="toggleMap" class="bg-gray-300 px-3 py-1 rounded mb-2">
             Select Location
@@ -44,7 +53,6 @@
         <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded">Create Task</button>
     </form>
 
-    <!-- Leaflet -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>

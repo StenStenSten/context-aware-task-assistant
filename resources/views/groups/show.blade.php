@@ -3,7 +3,6 @@
 @section('content')
     <div class="max-w-5xl mx-auto py-6 space-y-6">
 
-        {{-- Header --}}
         <div>
             <h1 class="text-2xl font-bold">{{ $group->name }}</h1>
             <p class="text-gray-500">
@@ -11,7 +10,6 @@
             </p>
         </div>
 
-        {{-- Flash messages --}}
         @if(session('success'))
             <div class="bg-green-100 text-green-800 px-4 py-2 rounded">
                 {{ session('success') }}
@@ -24,7 +22,6 @@
             </div>
         @endif
         <div class="mt-6 flex gap-4">
-            {{-- Delete group button (owner only) --}}
             @if(auth()->id() === $group->owner_id)
                 <form method="POST" action="{{ route('groups.destroy', $group) }}">
                     @csrf
@@ -36,7 +33,6 @@
                 </form>
             @endif
 
-            {{-- Leave group button (non-owner) --}}
             @if(auth()->id() !== $group->owner_id)
                 <form method="POST" action="{{ route('groups.leave', $group) }}">
                     @csrf
@@ -50,7 +46,6 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-            {{-- Members --}}
             <div class="bg-white p-6 rounded shadow">
                 <h2 class="font-semibold mb-4">Members</h2>
 
@@ -88,7 +83,6 @@
                 </ul>
             </div>
 
-            {{-- Invite --}}
             <div class="bg-white p-6 rounded shadow">
                 <h2 class="font-semibold mb-4">Invite a member</h2>
 
@@ -120,18 +114,14 @@
         <div class="mt-6 bg-white p-6 rounded shadow">
             <h2 class="font-semibold mb-4">Tasks</h2>
 
-            {{-- Add task form --}}
-            @can('update', $group)
-                <form method="POST" action="{{ route('groups.tasks.store', $group) }}" class="flex gap-2 mb-4">
-                    @csrf
-                    <input type="text" name="title" placeholder="New task" required class="border p-2 rounded flex-1">
-                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-                        Add Task
-                    </button>
-                </form>
-            @endcan
+            <div class="mb-4">
+                <a href="{{ route('tasks.create', ['group' => $group->id]) }}"
+                    title="Create a task with this group pre-selected"
+                    class="inline-flex items-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium">
+                    Add task
+                </a>
+            </div>
 
-            {{-- Task list --}}
             @if($group->tasks->isEmpty())
                 <p class="text-gray-500">No tasks yet.</p>
             @else

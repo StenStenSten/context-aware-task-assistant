@@ -6,4 +6,9 @@ return [
     'connection' => [
         'timeout' => 300,
     ],
+    'options' => [
+        'temperature' => (float) env('OLLAMA_TEMPERATURE', 0.12),
+        'num_predict' => (int) env('OLLAMA_NUM_PREDICT', 220),
+        'num_ctx' => (int) env('OLLAMA_NUM_CTX', 8192),
+    ],
 ];

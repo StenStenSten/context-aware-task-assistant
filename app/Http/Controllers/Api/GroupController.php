@@ -10,7 +10,7 @@ class GroupController extends Controller
 {
     public function index(Request $request)
     {
-        return $request->user()->groups()->get();
+        return response()->json(['data' => $request->user()->groups()->get()]);
     }
 
     public function store(Request $request)
@@ -26,13 +26,15 @@ class GroupController extends Controller
 
         $group->users()->attach($request->user()->id, ['role' => 'owner']);
 
-        return response()->json($group, 201);
+        return response()->json($group->load('users'), 201);
     }
 
-    public function show(Group $group)
+    public function show(Request $request, Group $group)
     {
+        $this->authorize('view', $group);
+
         $group->load('users');
 
-        return $group;
+        return response()->json($group);
     }
 }

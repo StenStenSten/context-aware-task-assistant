@@ -3,7 +3,6 @@
 @section('content')
     <div
         class="flex flex-col h-[85vh] max-w-4xl mx-auto my-6 bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-200">
-        <!-- Header -->
         <div class="bg-blue-600 p-4 text-white flex items-center justify-between">
             <div class="flex items-center space-x-3">
                 <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
@@ -19,21 +18,17 @@
             </div>
         </div>
 
-        <!-- Chat Window -->
         <div id="chat-box" class="flex-grow overflow-y-auto p-6 space-y-4 bg-gray-50 flex flex-col">
-            <!-- AI Initial Greeting -->
             <div
                 class="self-start bg-white border border-gray-200 text-gray-800 p-3 rounded-2xl rounded-tl-none shadow-sm max-w-[80%]">
                 Hello! How can I help you with your tasks or habits today?
             </div>
         </div>
 
-        <!-- Typing Indicator (Hidden by default) -->
         <div id="typing-indicator" class="hidden px-6 py-2 text-xs text-gray-500 italic">
             Assistant is thinking...
         </div>
 
-        <!-- Input Area -->
         <div class="p-4 border-t border-gray-100 bg-white">
             <form id="chat-form" class="relative">
                 @csrf
@@ -60,7 +55,6 @@
         const indicator = document.getElementById("typing-indicator");
         const sendBtn = document.getElementById("send-btn");
 
-        // Function to append bubbles
         function appendMessage(role, text) {
             const isUser = role === 'user';
             const msgDiv = document.createElement('div');
@@ -77,13 +71,11 @@
             let message = input.value.trim();
             if (!message) return;
 
-            // 1. UI: Add User Message & Start Loading
             appendMessage('user', message);
             input.value = "";
             input.disabled = true;
             indicator.classList.remove('hidden');
 
-            // 2. Logic: Get GPS Data (Crucial for your ChatController!)
             let lat = null, lng = null;
             try {
                 const position = await new Promise((resolve, reject) => {
@@ -95,22 +87,37 @@
                 console.warn("GPS access denied or timeout.");
             }
 
-            // 3. Logic: Fetch from Laravel
             try {
                 const response = await fetch("{{ route('chat.send') }}", {
                     method: "POST",
+                    credentials: "same-origin",
                     headers: {
                         "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
                         "X-CSRF-TOKEN": "{{ csrf_token() }}"
                     },
                     body: JSON.stringify({ message, lat, lng })
                 });
 
-                const data = await response.json();
+                const raw = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(raw);
+                } catch {
+                    console.error("chat.send: expected JSON, got", response.status, raw.slice(0, 800));
+                    appendMessage('ai', "Error: Server returned HTML instead of JSON (" + response.status + "). Open DevTools → Network → chat/send → Response (often login redirect, CSRF 419, or a PHP error page).");
+                    return;
+                }
 
-                // 4. UI: Add AI Reply & End Loading
-                appendMessage('ai', data.reply);
+                if (!response.ok) {
+                    appendMessage('ai', data.reply || data.message || ("Request failed (" + response.status + ")."));
+                    return;
+                }
+
+                appendMessage('ai', data.reply ?? "No reply in response.");
             } catch (error) {
+                console.error(error);
                 appendMessage('ai', 'Error: Could not connect to the AI engine.');
             } finally {
                 indicator.classList.add('hidden');

@@ -10,47 +10,81 @@ use Illuminate\Validation\Rule;
 
 class TaskController extends Controller
 {
-    // Display a listing of tasks
     public function index()
     {
         $tasks = Task::where('user_id', Auth::id())->get();
         return view('tasks.index', compact('tasks'));
     }
 
-    // Show the form for creating a new task
-    public function create()
+    public function create(Request $request)
     {
-        return view('tasks.create');
+        $user = Auth::user();
+        $userGroups = $user->groups()->orderBy('name')->get(['groups.id', 'groups.name']);
+
+        $selectedGroupId = null;
+        if ($request->filled('group')) {
+            $gid = (int) $request->query('group');
+            if ($user->groups()->where('groups.id', $gid)->exists()) {
+                $selectedGroupId = $gid;
+            }
+        }
+
+        return view('tasks.create', compact('userGroups', 'selectedGroupId'));
     }
 
-    // Store a newly created task
     public function store(Request $request)
     {
+        if ($request->input('group_id') === '' || $request->input('group_id') === null) {
+            $request->merge(['group_id' => null]);
+        }
+
+        $allowedGroupIds = Auth::user()->groups()->pluck('groups.id')->all();
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'due_at' => 'nullable|date',
             'status' => 'nullable|in:pending,in_progress,completed,cancelled',
             'priority' => 'nullable|in:low,medium,high,urgent',
+            'group_id' => [
+                'nullable',
+                'integer',
+                Rule::in($allowedGroupIds),
+            ],
         ]);
 
         $validated['user_id'] = Auth::id();
         $validated['status'] = $validated['status'] ?? 'pending';
         $validated['priority'] = $validated['priority'] ?? 'medium';
 
+        if (empty($validated['group_id'])) {
+            $validated['group_id'] = null;
+        }
+
+        if ($request->filled('location')) {
+            $decoded = json_decode($request->input('location'), true);
+            $validated['location'] = is_array($decoded) ? $decoded : null;
+        } else {
+            $validated['location'] = null;
+        }
+
         Task::create($validated);
+
+        if (! empty($validated['group_id'])) {
+            return redirect()
+                ->route('groups.show', $validated['group_id'])
+                ->with('success', 'Task created successfully.');
+        }
 
         return redirect()->route('tasks.index')->with('success', 'Task created successfully.');
     }
 
-    // Display a specific task
     public function show(Task $task)
     {
         $this->authorize('view', $task);
         return view('tasks.show', compact('task'));
     }
 
-    // Show the form for editing a task
     public function edit(Task $task)
     {
         $this->authorize('update', $task);
@@ -63,7 +97,6 @@ class TaskController extends Controller
         return view('tasks.edit', compact('task', 'userGroups'));
     }
 
-    // Update a task
     public function update(Request $request, Task $task)
     {
         $this->authorize('update', $task);
@@ -88,7 +121,6 @@ class TaskController extends Controller
         return redirect()->route('tasks.index')->with('success', 'Task updated successfully.');
     }
 
-    // Delete a task
     public function destroy(Task $task)
     {
         $this->authorize('delete', $task);

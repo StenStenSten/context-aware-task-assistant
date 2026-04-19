@@ -64,6 +64,11 @@ class User extends Authenticatable
     {
         return $this->hasMany(Chat::class);
     }
+
+    public function shoppingItems()
+    {
+        return $this->hasMany(ShoppingItem::class);
+    }
 }
 
 
