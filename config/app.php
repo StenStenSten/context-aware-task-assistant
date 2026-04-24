@@ -15,6 +15,14 @@ return [
 
     'name' => env('APP_NAME', 'Context-Aware Task Assistant'),
 
+    'tagline' => env('APP_TAGLINE', 'Track tasks, manage habits, and get AI-powered insights tailored to your daily context.'),
+
+    'contact_email' => env('APP_CONTACT_EMAIL'),
+
+    'author_name' => env('APP_AUTHOR_NAME'),
+
+    'author_url' => env('APP_AUTHOR_URL'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

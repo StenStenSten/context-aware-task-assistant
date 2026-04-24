@@ -46,6 +46,8 @@ Route::middleware('auth')->get('/dashboard', [DashboardController::class, 'index
 
 // Tasks & habits
 Route::middleware('auth')->resource('tasks', TaskController::class);
+Route::middleware('auth')->post('habits/{habit}/complete', [HabitController::class, 'complete'])
+    ->name('habits.complete');
 Route::middleware('auth')->resource('habits', HabitController::class);
 
 // Onboarding

@@ -1,5 +1,5 @@
 <nav class="bg-gray-800 shadow p-4 flex justify-between items-center text-white">
-    <h1 class="font-bold text-lg">Context-Aware Task Assistant</h1>
+    <h1 class="font-bold text-lg truncate min-w-0 pr-4">{{ config('app.name') }}</h1>
 
     <div class="flex items-center space-x-8">
         @auth

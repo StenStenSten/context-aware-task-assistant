@@ -95,16 +95,12 @@ class AuthController extends Controller
         return response()->json($user);
     }
 
-    /**
-     * Android Google OAuth login
-     */
     public function googleLogin(Request $request)
     {
         $request->validate([
             'id_token' => 'required|string',
         ]);
 
-        // 🔐 Verify ID token with Google
         $googleResponse = Http::get(
             'https://oauth2.googleapis.com/tokeninfo',
             ['id_token' => $request->id_token]
@@ -116,28 +112,24 @@ class AuthController extends Controller
 
         $googleUser = $googleResponse->json();
 
-        // 🔐 Ensure token was issued for YOUR Android app
         if (($googleUser['aud'] ?? null) !== env('GOOGLE_ANDROID_CLIENT_ID')) {
             return response()->json(['message' => 'Invalid token audience'], 401);
         }
 
-        // 🔎 Required fields
         if (!isset($googleUser['email'], $googleUser['sub'])) {
             return response()->json(['message' => 'Invalid Google token payload'], 422);
         }
 
-        // 👤 Find or create user
         $user = User::updateOrCreate(
             ['email' => $googleUser['email']],
             [
                 'name' => $googleUser['name'] ?? $googleUser['email'],
                 'google_id' => $googleUser['sub'],
                 'email_verified_at' => now(),
-                'password' => null, // Google users don’t use passwords
+                'password' => null,
             ]
         );
 
-        // 🔑 Create Sanctum token
         $token = $user->createToken('api-token')->plainTextToken;
 
         return response()->json([

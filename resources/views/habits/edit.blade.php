@@ -8,7 +8,6 @@
             @csrf
             @method('PUT')
 
-            <!-- Habit Name -->
             <div>
                 <label for="name" class="block font-medium text-gray-700 mb-1">Habit Name</label>
                 <input type="text" name="name" id="name"
@@ -19,7 +18,6 @@
                 @enderror
             </div>
 
-            <!-- Frequency -->
             <div>
                 <label for="frequency" class="block font-medium text-gray-700 mb-1">Frequency</label>
                 <input type="text" name="frequency" id="frequency"
@@ -30,14 +28,6 @@
                 @enderror
             </div>
 
-            <!-- Completed Today -->
-            <div class="flex items-center space-x-2">
-                <input type="checkbox" name="completed_today" id="completed_today" class="h-4 w-4 border-gray-300 rounded"
-                    value="1" {{ old('completed_today', $habit->completed_today) ? 'checked' : '' }}>
-                <label for="completed_today" class="text-gray-700">Completed Today?</label>
-            </div>
-
-            <!-- Buttons -->
             <div class="flex gap-3">
                 <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
                     Update Habit

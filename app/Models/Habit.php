@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class Habit extends Model
 {
@@ -33,74 +36,148 @@ class Habit extends Model
         return $this->belongsTo(User::class);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Automatic frequency calculation
-    |--------------------------------------------------------------------------
-    | Whenever a habit is created or updated, automatically compute
-    | the next_suggested_at timestamp based on its frequency.
-    */
-    protected static function boot()
+    public function completions(): HasMany
+    {
+        return $this->hasMany(HabitCompletion::class);
+    }
+
+    public function complete(?Carbon $at = null): void
+    {
+        $at ??= Carbon::now();
+
+        DB::transaction(function () use ($at) {
+            $this->completions()->create(['completed_at' => $at]);
+            $this->last_completed_at = $at;
+            $this->next_suggested_at = $this->calculateNextSuggestedAt($at);
+            $this->save();
+        });
+    }
+
+    public function completedToday(): bool
+    {
+        return $this->completions()
+            ->whereDate('completed_at', Carbon::today())
+            ->exists();
+    }
+
+    public function currentStreak(): int
+    {
+        $keys = $this->completionDayKeys();
+        if ($keys->isEmpty()) {
+            return 0;
+        }
+
+        $lookup = array_fill_keys($keys->all(), true);
+        $today = Carbon::today()->format('Y-m-d');
+        $yesterday = Carbon::yesterday()->format('Y-m-d');
+
+        if (isset($lookup[$today])) {
+            $cursor = Carbon::today();
+        } elseif (isset($lookup[$yesterday])) {
+            $cursor = Carbon::yesterday();
+        } else {
+            return 0;
+        }
+
+        $streak = 0;
+        while (isset($lookup[$cursor->format('Y-m-d')])) {
+            $streak++;
+            $cursor = $cursor->copy()->subDay();
+        }
+
+        return $streak;
+    }
+
+    public function longestStreak(): int
+    {
+        $keys = $this->completionDayKeys();
+        if ($keys->isEmpty()) {
+            return 0;
+        }
+
+        $sorted = $keys->sort()->values();
+        $best = 1;
+        $run = 1;
+        $prev = Carbon::parse($sorted[0])->startOfDay();
+
+        for ($i = 1; $i < $sorted->count(); $i++) {
+            $day = Carbon::parse($sorted[$i])->startOfDay();
+            if ($prev->copy()->addDay()->equalTo($day)) {
+                $run++;
+                $best = max($best, $run);
+            } else {
+                $run = 1;
+            }
+            $prev = $day;
+        }
+
+        return $best;
+    }
+
+    protected function completionDayKeys(): Collection
+    {
+        return $this->completions()
+            ->orderBy('completed_at')
+            ->pluck('completed_at')
+            ->map(fn ($dt) => Carbon::parse($dt)->format('Y-m-d'))
+            ->unique()
+            ->values();
+    }
+
+    protected static function boot(): void
     {
         parent::boot();
 
-        static::creating(function ($habit) {
-            $habit->next_suggested_at = $habit->calculateNextSuggestedAt();
+        static::creating(function (Habit $habit) {
+            $habit->next_suggested_at = $habit->calculateNextSuggestedAt(Carbon::now());
         });
 
-        static::updating(function ($habit) {
-            $habit->next_suggested_at = $habit->calculateNextSuggestedAt();
+        static::updating(function (Habit $habit) {
+            if ($habit->isDirty('frequency')) {
+                $base = $habit->last_completed_at?->copy() ?? Carbon::now();
+                $habit->next_suggested_at = $habit->calculateNextSuggestedAt($base);
+            }
         });
     }
 
-    public function calculateNextSuggestedAt()
+    public function calculateNextSuggestedAt(?Carbon $from = null): Carbon
     {
-        $now = Carbon::now();
+        $base = ($from ?? $this->last_completed_at ?? Carbon::now())->copy();
+        $frequency = $this->frequency ?? 'daily';
 
-        // Simple fixed presets
-        switch ($this->frequency) {
-            case 'daily':
-                return $now->addDay();
-
-            case 'weekly':
-                return $now->addWeek();
-
-            case '2/week':
-                return $now->addDays(3);
-
-            case 'monthly':
-                return $now->addMonth();
-        }
-
-        // Handle custom formats
-        return $this->calculateCustomFrequency($this->frequency);
+        return match ($frequency) {
+            'daily' => $base->copy()->addDay(),
+            'weekly' => $base->copy()->addWeek(),
+            '2/week' => $base->copy()->addDays(3),
+            'monthly' => $base->copy()->addMonth(),
+            default => $this->calculateCustomFrequency($frequency, $base),
+        };
     }
-    private function calculateCustomFrequency($frequency)
+
+    private function calculateCustomFrequency(string $frequency, Carbon $base): Carbon
     {
-        // Normalize input
         $frequency = strtolower(trim($frequency));
 
-        // "every 10 days"
         if (preg_match('/every\s+(\d+)\s+days?/', $frequency, $matches)) {
-            return now()->addDays($matches[1]);
+            return $base->copy()->addDays((int) $matches[1]);
         }
 
-        // "10 days"
         if (preg_match('/(\d+)\s*days?/', $frequency, $matches)) {
-            return now()->addDays($matches[1]);
+            return $base->copy()->addDays((int) $matches[1]);
         }
 
-        // "3/week"
         if (preg_match('/(\d+)\/week/', $frequency, $matches)) {
-            return now()->addDays(floor(7 / $matches[1]));
+            $n = max(1, (int) $matches[1]);
+
+            return $base->copy()->addDays((int) floor(7 / $n));
         }
 
-        // "2/month"
         if (preg_match('/(\d+)\/month/', $frequency, $matches)) {
-            return now()->addDays(floor(30 / $matches[1]));
+            $n = max(1, (int) $matches[1]);
+
+            return $base->copy()->addDays((int) floor(30 / $n));
         }
 
-        // Default fallback: daily
-        return now()->addDay();
+        return $base->copy()->addDay();
     }
 }

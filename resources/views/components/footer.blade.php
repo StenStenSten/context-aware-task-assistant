@@ -6,8 +6,7 @@
             <div>
                 <h2 class="text-white text-lg font-semibold mb-4">About</h2>
                 <p class="text-sm text-gray-400">
-                    Context-Aware Task Assistant helps you organize your tasks intelligently based on your context,
-                    time, and habits — so you can focus on what truly matters.
+                    {{ config('app.name') }} — {{ config('app.tagline') }}
                 </p>
             </div>
 
@@ -36,8 +35,10 @@
             <div>
                 <h2 class="text-white text-lg font-semibold mb-4">Contact</h2>
                 <ul class="space-y-2 text-sm">
-                    <li>Email: <a href="mailto:support@cataskassistant.com"
-                            class="hover:text-white">support@cataskassistant.com</a></li>
+                    @if (filled(config('app.contact_email')))
+                        <li>Email: <a href="mailto:{{ config('app.contact_email') }}"
+                                class="hover:text-white">{{ config('app.contact_email') }}</a></li>
+                    @endif
                     <li>Twitter: <a href="https://twitter.com" target="_blank"
                             class="hover:text-white">@CATaskAssist</a></li>
                     <li>GitHub: <a href="https://github.com" target="_blank"
@@ -51,9 +52,17 @@
 
         <!-- Footer Bottom -->
         <div class="flex flex-col md:flex-row items-center justify-between text-sm text-gray-500">
-            <p>© {{ date('Y') }} Context-Aware Task Assistant. All rights reserved.</p>
-            <p>Made with ❤️ by <a href="https://github.com/StenStenSten" target="_blank"
-                    class="text-blue-400 hover:underline">Sten-Hendrik Remmel</a></p>
+            <p>© {{ date('Y') }} {{ config('app.name') }}. All rights reserved.</p>
+            @if (filled(config('app.author_name')))
+                <p class="text-center md:text-right">
+                    @if (filled(config('app.author_url')))
+                        <a href="{{ config('app.author_url') }}" target="_blank" rel="noopener noreferrer"
+                            class="text-blue-400 hover:underline">{{ config('app.author_name') }}</a>
+                    @else
+                        {{ config('app.author_name') }}
+                    @endif
+                </p>
+            @endif
         </div>
     </div>
 </footer>

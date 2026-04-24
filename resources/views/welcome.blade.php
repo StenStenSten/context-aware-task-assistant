@@ -10,12 +10,11 @@
 
         <div class="relative max-w-4xl mx-auto text-center px-6">
             <h1 class="text-5xl font-extrabold text-gray-900 leading-tight mb-6">
-                Your Smart <span class="text-indigo-600">Context-Aware</span><br>
-                Task Assistant
+                {{ config('app.name') }}
             </h1>
 
             <p class="text-xl text-gray-700 mb-10 max-w-2xl mx-auto">
-                Track tasks, manage habits, and get AI-powered insights tailored to your daily context.
+                {{ config('app.tagline') }}
             </p>
 
             <div class="flex justify-center space-x-4">
@@ -53,7 +52,7 @@
             </div>
 
             <div class="p-6 rounded-xl shadow bg-white">
-                <h3 class="text-xl font-semibold mb-3">Context-Aware Tasks</h3>
+                <h3 class="text-xl font-semibold mb-3">Context-aware tasks</h3>
                 <p class="text-gray-600">
                     Your tasks react to your location, schedule, and habits for smarter productivity.
                 </p>

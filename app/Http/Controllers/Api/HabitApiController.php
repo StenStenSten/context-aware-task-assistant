@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Habit;
+use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Request;
 
 class HabitApiController extends Controller
 {
@@ -50,7 +51,6 @@ class HabitApiController extends Controller
             'frequency' => 'nullable|string|max:100',
             'lat' => 'nullable|numeric',
             'lng' => 'nullable|numeric',
-            'last_completed_at' => 'nullable|date',
             'context' => 'nullable|array',
         ]);
 
@@ -64,5 +64,37 @@ class HabitApiController extends Controller
         $this->authorize('delete', $habit);
         $habit->delete();
         return response()->json(['message' => 'Habit deleted']);
+    }
+
+    public function complete(Request $request, Habit $habit)
+    {
+        $this->authorize('update', $habit);
+
+        $validated = $request->validate([
+            'completed_at' => 'nullable|date',
+            'lat' => 'nullable|numeric',
+            'lng' => 'nullable|numeric',
+        ]);
+
+        if (array_key_exists('lat', $validated)) {
+            $habit->lat = $validated['lat'];
+        }
+        if (array_key_exists('lng', $validated)) {
+            $habit->lng = $validated['lng'];
+        }
+
+        $habit->complete(
+            ! empty($validated['completed_at'] ?? null)
+                ? Carbon::parse($validated['completed_at'])
+                : null
+        );
+
+        $habit = $habit->fresh();
+
+        return response()->json([
+            'habit' => $habit,
+            'current_streak' => $habit->currentStreak(),
+            'longest_streak' => $habit->longestStreak(),
+        ]);
     }
 }

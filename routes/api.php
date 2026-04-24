@@ -25,6 +25,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/dashboard', DashboardApiController::class);
 
     Route::apiResource('tasks', TaskApiController::class);
+    Route::post('habits/{habit}/complete', [HabitApiController::class, 'complete']);
     Route::apiResource('habits', HabitApiController::class);
 
     Route::get('/groups', [GroupController::class, 'index']);

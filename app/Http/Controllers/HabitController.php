@@ -2,57 +2,81 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Habit;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class HabitController extends Controller
 {
-    // List all habits
     public function index()
     {
-        $habits = Habit::where('user_id', Auth::id())->get();
+        $habits = Habit::where('user_id', Auth::id())
+            ->withCount([
+                'completions as completions_today' => fn ($q) => $q->whereDate('completed_at', Carbon::today()),
+            ])
+            ->get();
+
         return view('habits.index', compact('habits'));
     }
 
-    // Show create form
     public function create()
     {
         return view('habits.create');
     }
 
-    // Store a new habit
     public function store(Request $request)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'frequency' => 'nullable|string|max:50',
-            'completed_today' => 'boolean',
         ]);
 
         $validated['user_id'] = Auth::id();
-        $validated['completed_today'] = $validated['completed_today'] ?? false;
 
-        Habit::create($validated);
+        $habit = Habit::create($validated);
+
+        if ($request->boolean('log_today')) {
+            $habit->complete();
+        }
 
         return redirect()->route('habits.index')->with('success', 'Habit created successfully.');
     }
 
-    // Show a specific habit
     public function show(Habit $habit)
     {
         $this->authorize('view', $habit);
-        return view('habits.show', compact('habit'));
+
+        $habit->load(['completions' => fn ($q) => $q->orderByDesc('completed_at')->limit(60)]);
+        $currentStreak = $habit->currentStreak();
+        $longestStreak = $habit->longestStreak();
+
+        return view('habits.show', compact('habit', 'currentStreak', 'longestStreak'));
     }
 
-    // Show edit form
+    public function complete(Request $request, Habit $habit)
+    {
+        $this->authorize('update', $habit);
+
+        $request->validate([
+            'completed_at' => 'nullable|date',
+        ]);
+
+        $habit->complete(
+            $request->filled('completed_at')
+                ? Carbon::parse($request->input('completed_at'))
+                : null
+        );
+
+        return redirect()->back()->with('success', 'Completion logged.');
+    }
+
     public function edit(Habit $habit)
     {
         $this->authorize('update', $habit);
         return view('habits.edit', compact('habit'));
     }
 
-    // Update a habit
     public function update(Request $request, Habit $habit)
     {
         $this->authorize('update', $habit);
@@ -60,17 +84,13 @@ class HabitController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'frequency' => 'nullable|string|max:100',
-            'completed_today' => 'boolean',
         ]);
-
-        $validated['completed_today'] = $validated['completed_today'] ?? false;
 
         $habit->update($validated);
 
         return redirect()->route('habits.index')->with('success', 'Habit updated successfully.');
     }
 
-    // Delete a habit
     public function destroy(Habit $habit)
     {
         $this->authorize('delete', $habit);

@@ -462,7 +462,7 @@ PROMPT;
             return;
         }
 
-        $habit->update(['last_completed_at' => now()]);
+        $habit->complete();
     }
 
     private function intentDeleteHabit(User $user, array $data): void
