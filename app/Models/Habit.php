@@ -21,6 +21,7 @@ class Habit extends Model
         'context',
         'lat',
         'lng',
+        'radius_m',
         'last_completed_at',
         'next_suggested_at',
     ];

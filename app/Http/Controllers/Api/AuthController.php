@@ -76,6 +76,8 @@ class AuthController extends Controller
             'name' => 'sometimes|required|string|max:255',
             'email' => 'sometimes|required|email|unique:users,email,' . $user->id,
             'password' => 'nullable|string|min:6|confirmed',
+            'last_lat' => 'nullable|required_with:last_lng|numeric|between:-90,90',
+            'last_lng' => 'nullable|required_with:last_lat|numeric|between:-180,180',
         ]);
 
         if ($request->has('name')) {
@@ -88,6 +90,14 @@ class AuthController extends Controller
 
         if ($request->filled('password')) {
             $user->password = bcrypt($request->password);
+        }
+
+        if ($request->has('last_lat')) {
+            $user->last_lat = $request->input('last_lat');
+        }
+
+        if ($request->has('last_lng')) {
+            $user->last_lng = $request->input('last_lng');
         }
 
         $user->save();
