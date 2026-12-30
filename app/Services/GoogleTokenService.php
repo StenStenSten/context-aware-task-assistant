@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\GoogleAccount;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 class GoogleTokenService
 {
@@ -25,6 +26,10 @@ class GoogleTokenService
                 'grant_type' => 'refresh_token',
             ]
         );
+
+        if (! $response->ok() || ! isset($response['access_token'], $response['expires_in'])) {
+            throw new RuntimeException('Unable to refresh Google access token.');
+        }
 
         $data = $response->json();
 

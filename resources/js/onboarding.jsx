@@ -28,6 +28,10 @@ export default function Onboarding() {
             alert("Please select your most productive time before continuing.");
             return;
         }
+        if (step === 3 && !formData.notificationPreference) {
+            alert("Please select a notification preference before finishing.");
+            return;
+        }
         if (step < 3) {
             setStep(step + 1);
         } else {

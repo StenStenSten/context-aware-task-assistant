@@ -8,29 +8,26 @@ use App\Models\User;
 class TaskPolicy
 {
     /**
-     * Determine whether the user can view the task.
+     * Personal tasks are visible only to their owner.
+     * Group tasks are shared: any member of the group may view, update, and delete them.
      */
-    public function view(User $user, Task $task)
+    public function view(User $user, Task $task): bool
     {
         if ($task->group_id) {
-            return $task->group->users->contains($user);
+            return $task->group()
+                ->whereHas('users', fn ($query) => $query->where('users.id', $user->id))
+                ->exists();
         }
 
         return $task->user_id === $user->id;
     }
 
-    /**
-     * Determine whether the user can update the task.
-     */
-    public function update(User $user, Task $task)
+    public function update(User $user, Task $task): bool
     {
         return $this->view($user, $task);
     }
 
-    /**
-     * Determine whether the user can delete the task.
-     */
-    public function delete(User $user, Task $task)
+    public function delete(User $user, Task $task): bool
     {
         return $this->view($user, $task);
     }

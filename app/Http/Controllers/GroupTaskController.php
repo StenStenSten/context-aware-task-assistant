@@ -10,6 +10,8 @@ class GroupTaskController extends Controller
 {
     public function store(Request $request, Group $group)
     {
+        // Creating a group task through this endpoint is limited to the owner and admins.
+        // Any group member may still create a group task from the task form.
         $this->authorize('update', $group);
 
         $request->validate([

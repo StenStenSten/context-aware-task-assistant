@@ -48,6 +48,11 @@
                                         class="inline-block mt-2 text-xs text-blue-600 hover:underline">
                                         Complete onboarding →
                                     </a>
+                                @elseif(($notification->data['type'] ?? null) === 'group_invitation' && !empty($notification->data['invitation_id']))
+                                    <a href="{{ route('group-invitations.accept-id', $notification->data['invitation_id']) }}"
+                                        class="inline-block mt-2 text-xs text-blue-600 hover:underline">
+                                        Accept invitation →
+                                    </a>
                                 @elseif(($notification->data['type'] ?? null) === 'group_invitation' && !empty($notification->data['token']))
                                     <a href="{{ route('group-invitations.accept', $notification->data['token']) }}"
                                         class="inline-block mt-2 text-xs text-blue-600 hover:underline">

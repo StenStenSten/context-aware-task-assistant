@@ -2,14 +2,14 @@
 
 namespace App\Services;
 
+use Carbon\Carbon;
 use Google\Client;
 use Google\Service\Calendar;
-use GuzzleHttp\Client as GuzzleClient;
-use Carbon\Carbon;
 
 class GoogleCalendarService
 {
     protected Client $client;
+
     protected Calendar $calendarService;
 
     public function __construct()
@@ -17,21 +17,20 @@ class GoogleCalendarService
         $this->client = new Client();
         $this->client->setClientId(config('services.google.client_id'));
         $this->client->setClientSecret(config('services.google.client_secret'));
-
         $this->client->addScope(Calendar::CALENDAR);
 
-        $this->client->setHttpClient(new GuzzleClient(['verify' => false]));
         $this->calendarService = new Calendar($this->client);
     }
 
     public function setAccessToken(array $token)
     {
-        if (!isset($token['access_token'])) {
+        if (! isset($token['access_token'])) {
             throw new \Exception('Invalid Google access token');
         }
 
         $this->client->setAccessToken($token);
     }
+
     public function listEvents($calendarId = 'primary')
     {
         try {
@@ -43,10 +42,12 @@ class GoogleCalendarService
                 'timeMax' => Carbon::now()->addYears(1)->toRfc3339String(),
             ])->getItems();
         } catch (\Exception $e) {
-            \Log::error("Google API Error for $calendarId: " . $e->getMessage());
+            \Log::error("Google API Error for $calendarId: ".$e->getMessage());
+
             return [];
         }
     }
+
     public function listUserCalendars()
     {
         return $this->calendarService->calendarList->listCalendarList()->getItems();
@@ -60,9 +61,10 @@ class GoogleCalendarService
             $list[] = [
                 'id' => $calendar->getId(),
                 'summary' => $calendar->getSummary(),
-                'primary' => $calendar->getPrimary()
+                'primary' => $calendar->getPrimary(),
             ];
         }
+
         return $list;
     }
 }

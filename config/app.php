@@ -15,7 +15,7 @@ return [
 
     'name' => env('APP_NAME', 'Context-Aware Task Assistant'),
 
-    'tagline' => env('APP_TAGLINE', 'Track tasks, manage habits, and get AI-powered insights tailored to your daily context.'),
+    'tagline' => env('APP_TAGLINE', 'Track tasks, habits, shopping lists, and group work, with Google Calendar and a local AI assistant.'),
 
     'contact_email' => env('APP_CONTACT_EMAIL'),
 

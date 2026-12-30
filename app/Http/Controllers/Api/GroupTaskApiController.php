@@ -11,6 +11,7 @@ class GroupTaskApiController extends Controller
 {
     public function store(Request $request, Group $group)
     {
+        // Creating a group task through this endpoint is limited to the owner and admins.
         $this->authorize('update', $group);
 
         $validated = $request->validate([

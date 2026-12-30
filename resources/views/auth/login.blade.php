@@ -3,6 +3,10 @@
 @section('content')
     <h1 class="text-xl font-bold mb-4">Login</h1>
 
+    @error('google')
+        <p class="text-red-500 text-sm mb-4">{{ $message }}</p>
+    @enderror
+
     <form method="POST" action="{{ route('login') }}">
         @csrf
         <div class="mb-4">

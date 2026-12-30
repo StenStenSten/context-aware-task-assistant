@@ -1,5 +1,3 @@
-{{-- resources/views/support.blade.php --}}
-
 @extends('layouts.guest')
 
 @section('content')
@@ -12,7 +10,6 @@
             Below are some common issues and how to resolve them.
         </p>
 
-        {{-- Common Issues --}}
         <div class="space-y-6">
             <div>
                 <h2 class="text-lg font-medium">
@@ -26,11 +23,20 @@
 
             <div>
                 <h2 class="text-lg font-medium">
-                    I didn’t receive a confirmation email
+                    Google sign-in did not work
                 </h2>
                 <p class="text-gray-600">
-                    Check your spam or junk folder. If it’s not there, try resending the email
-                    or contact support below.
+                    If an account already exists with that email, sign in with your password.
+                    Google login is only linked automatically for accounts that do not already have a password.
+                </p>
+            </div>
+
+            <div>
+                <h2 class="text-lg font-medium">
+                    The chat assistant is unavailable
+                </h2>
+                <p class="text-gray-600">
+                    The assistant requires a local Ollama server and the configured model to be running.
                 </p>
             </div>
 
@@ -39,22 +45,9 @@
                     Something isn’t working as expected
                 </h2>
                 <p class="text-gray-600">
-                    Try refreshing the page or logging out and back in. If the issue persists,
-                    please reach out to our support team.
+                    Try refreshing the page or logging out and back in.
                 </p>
             </div>
-        </div>
-
-        {{-- Support Email --}}
-        <div class="border-t mt-10 pt-6 text-gray-600">
-            <p>
-                Still need help?
-                <br>
-                Email us at
-                <a href="mailto:support@example.com" class="text-blue-600 hover:underline">
-                    support@example.com
-                </a>
-            </p>
         </div>
     </div>
 @endsection

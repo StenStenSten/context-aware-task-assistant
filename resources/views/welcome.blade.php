@@ -47,21 +47,21 @@
             <div class="p-6 rounded-xl shadow bg-white">
                 <h3 class="text-xl font-semibold mb-3">AI Chat Assistant</h3>
                 <p class="text-gray-600">
-                    Get personalized suggestions, explanations, and support with your daily tasks.
+                    Chat with a local assistant that can answer questions and update your tasks, habits, and shopping list.
                 </p>
             </div>
 
             <div class="p-6 rounded-xl shadow bg-white">
-                <h3 class="text-xl font-semibold mb-3">Context-aware tasks</h3>
+                <h3 class="text-xl font-semibold mb-3">Tasks and calendar</h3>
                 <p class="text-gray-600">
-                    Your tasks react to your location, schedule, and habits for smarter productivity.
+                    Manage personal and group tasks, optional map locations, and Google Calendar events in one place.
                 </p>
             </div>
 
             <div class="p-6 rounded-xl shadow bg-white">
                 <h3 class="text-xl font-semibold mb-3">Habit Tracking</h3>
                 <p class="text-gray-600">
-                    Build better routines with intelligent reminders and progress insights.
+                    Log habit completions and review current and longest streaks.
                 </p>
             </div>
 

@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\GoogleAccountLinkException;
+use App\Models\GoogleAccount;
+use App\Models\User;
+use App\Services\GoogleAuthService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
-use App\Models\GoogleAccount;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Facades\Socialite;
-use Carbon\Carbon;
 
 class AuthController extends Controller
 {
-    // --- LOGIN ---
+    public function __construct(
+        protected GoogleAuthService $googleAuth
+    ) {}
 
     public function showLoginForm()
     {
@@ -29,19 +33,13 @@ class AuthController extends Controller
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
 
-            if (Auth::user()->onboarding_completed) {
-                return redirect()->intended(route('dashboard'));
-            }
-
-            return redirect()->route('onboarding.start');
+            return redirect()->intended($this->postAuthRedirect());
         }
 
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
         ]);
     }
-
-    // --- REGISTER ---
 
     public function showRegisterForm()
     {
@@ -64,12 +62,10 @@ class AuthController extends Controller
         ]);
 
         Auth::login($user);
+        $request->session()->regenerate();
 
-        // Newly registered → always go to onboarding
-        return redirect()->route('onboarding.start');
+        return redirect()->intended(route('onboarding.start'));
     }
-
-    // --- LOGOUT ---
 
     public function logout(Request $request)
     {
@@ -80,11 +76,6 @@ class AuthController extends Controller
         return redirect(route('login'));
     }
 
-    // --- GOOGLE OAUTH ---
-
-    /**
-     * Redirect the user to Google's OAuth page.
-     */
     public function redirectToGoogle()
     {
         return Socialite::driver('google')
@@ -99,48 +90,53 @@ class AuthController extends Controller
             ->redirect();
     }
 
-    /**
-     * Handle Google OAuth callback.
-     */
-    public function handleGoogleCallback()
+    public function handleGoogleCallback(Request $request)
     {
         try {
-            $googleUser = Socialite::driver('google')->stateless()->user();
+            $googleUser = Socialite::driver('google')->user();
         } catch (\Exception $e) {
             return redirect()->route('login')->withErrors([
-                'google' => 'Unable to login using Google. Please try again.'
+                'google' => 'Unable to login using Google. Please try again.',
             ]);
         }
 
-        // 1. Find or create the user
-        $user = User::updateOrCreate(
-            ['email' => $googleUser->getEmail()],
-            [
+        $raw = $googleUser->user ?? [];
+        $emailVerified = (bool) ($raw['email_verified'] ?? $raw['verified_email'] ?? false);
+
+        try {
+            $user = $this->googleAuth->resolveUser([
+                'id' => (string) $googleUser->getId(),
+                'email' => (string) $googleUser->getEmail(),
                 'name' => $googleUser->getName(),
-                'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
-                'email_verified_at' => now(),
-            ]
-        );
+                'email_verified' => $emailVerified,
+            ]);
+        } catch (GoogleAccountLinkException $e) {
+            return redirect()->route('login')->withErrors([
+                'google' => $e->getMessage(),
+            ]);
+        }
 
         Auth::login($user);
+        $request->session()->regenerate();
 
-        // 2. Store / update Google tokens
         $user->googleAccount()->updateOrCreate(
             ['google_id' => $googleUser->getId()],
             [
                 'access_token' => $googleUser->token,
                 'refresh_token' => $googleUser->refreshToken
                     ?? optional($user->googleAccount)->refresh_token,
-                'token_expires_at' => Carbon::now()->addSeconds($googleUser->expiresIn),
+                'token_expires_at' => Carbon::now()->addSeconds($googleUser->expiresIn ?? 3600),
             ]
         );
 
-        // 3. Redirect depending on onboarding progress
-        if ($user->onboarding_completed) {
-            return redirect()->route('dashboard');
-        }
+        return redirect()->intended($this->postAuthRedirect());
+    }
 
-        return redirect()->route('onboarding.start');
+    private function postAuthRedirect(): string
+    {
+        return Auth::user()?->onboarding_completed
+            ? route('dashboard')
+            : route('onboarding.start');
     }
 }

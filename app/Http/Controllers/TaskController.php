@@ -61,12 +61,7 @@ class TaskController extends Controller
             $validated['group_id'] = null;
         }
 
-        if ($request->filled('location')) {
-            $decoded = json_decode($request->input('location'), true);
-            $validated['location'] = is_array($decoded) ? $decoded : null;
-        } else {
-            $validated['location'] = null;
-        }
+        $validated['location'] = $this->parseLocation($request);
 
         Task::create($validated);
 
@@ -82,6 +77,8 @@ class TaskController extends Controller
     public function show(Task $task)
     {
         $this->authorize('view', $task);
+        $task->load('group:id,name');
+
         return view('tasks.show', compact('task'));
     }
 
@@ -116,9 +113,32 @@ class TaskController extends Controller
             ],
         ]);
 
+        $validated['location'] = $this->parseLocation($request);
+
         $task->update($validated);
 
         return redirect()->route('tasks.index')->with('success', 'Task updated successfully.');
+    }
+
+    private function parseLocation(Request $request): ?array
+    {
+        if (! $request->filled('location')) {
+            return null;
+        }
+
+        $decoded = json_decode($request->input('location'), true);
+        if (! is_array($decoded) || ! isset($decoded['lat'], $decoded['lng'])) {
+            return null;
+        }
+
+        $lat = filter_var($decoded['lat'], FILTER_VALIDATE_FLOAT);
+        $lng = filter_var($decoded['lng'], FILTER_VALIDATE_FLOAT);
+
+        if ($lat === false || $lng === false || $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) {
+            return null;
+        }
+
+        return ['lat' => $lat, 'lng' => $lng];
     }
 
     public function destroy(Task $task)

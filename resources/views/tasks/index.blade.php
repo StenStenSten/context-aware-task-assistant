@@ -20,7 +20,7 @@
             <tbody>
                 @foreach($tasks as $task)
                     <tr>
-                        <td class="border p-2">{{ $task->title }}</td>
+                        <td class="border p-2"><a href="{{ route('tasks.show', $task) }}" class="text-blue-600 hover:underline">{{ $task->title }}</a></td>
                         <td class="border p-2">{{ ucfirst($task->status) }}</td>
                         <td class="border p-2">{{ ucfirst($task->priority) }}</td>
                         <td class="border p-2">{{ $task->due_at?->format('Y-m-d H:i') ?? '-' }}</td>

@@ -189,7 +189,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             @foreach ($tasks as $task)
                 @if ($task->location)
-                    const loc_{{ $task->id }} = {!! json_encode($task->location) !!};
+                    const loc_{{ $task->id }} = @json($task->location);
                     const map_{{ $task->id }} = L.map('map-{{ $task->id }}', {
                         scrollWheelZoom: false
                     }).setView([loc_{{ $task->id }}.lat, loc_{{ $task->id }}.lng], 13);

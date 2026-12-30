@@ -25,28 +25,28 @@ class ChatApiController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'message' => 'required|string|max:10000',
-            'lat' => 'nullable|numeric',
-            'lng' => 'nullable|numeric',
+        $validated = $request->validate([
+            'message' => 'required|string|max:2000',
+            'lat' => 'nullable|numeric|between:-90,90',
+            'lng' => 'nullable|numeric|between:-180,180',
         ]);
 
         $user = $request->user();
 
-        if ($request->filled('lat') && $request->filled('lng')) {
+        if (isset($validated['lat'], $validated['lng'])) {
             $user->update([
-                'last_lat' => $request->input('lat'),
-                'last_lng' => $request->input('lng'),
+                'last_lat' => $validated['lat'],
+                'last_lng' => $validated['lng'],
             ]);
         }
         $user->refresh();
 
         try {
-            $reply = $this->chatAssistant->processMessage($user, (string) $request->input('message'));
+            $reply = $this->chatAssistant->processMessage($user, $validated['message']);
 
             Chat::create([
                 'user_id' => $user->id,
-                'message' => (string) $request->input('message'),
+                'message' => $validated['message'],
                 'reply' => $reply,
             ]);
 

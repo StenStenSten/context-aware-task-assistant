@@ -7,7 +7,6 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
@@ -16,7 +15,11 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'google_id',
+        'avatar',
+        'email_verified_at',
         'onboarding_completed',
+        'timezone',
         'last_lat',
         'last_lng',
     ];
@@ -56,10 +59,12 @@ class User extends Authenticatable
             ->withPivot('role')
             ->withTimestamps();
     }
+
     public function tasks()
     {
         return $this->hasMany(Task::class);
     }
+
     public function chats()
     {
         return $this->hasMany(Chat::class);
@@ -70,5 +75,3 @@ class User extends Authenticatable
         return $this->hasMany(ShoppingItem::class);
     }
 }
-
-

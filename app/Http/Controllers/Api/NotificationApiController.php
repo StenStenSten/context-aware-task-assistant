@@ -14,12 +14,17 @@ class NotificationApiController extends Controller
             ->notifications()
             ->take(50)
             ->get()
-            ->map(fn (DatabaseNotification $n) => [
-                'id' => $n->id,
-                'read_at' => $n->read_at,
-                'created_at' => $n->created_at,
-                'data' => $n->data,
-            ]);
+            ->map(function (DatabaseNotification $n) {
+                $data = $n->data;
+                unset($data['token']);
+
+                return [
+                    'id' => $n->id,
+                    'read_at' => $n->read_at,
+                    'created_at' => $n->created_at,
+                    'data' => $data,
+                ];
+            });
 
         return response()->json(['data' => $notifications]);
     }

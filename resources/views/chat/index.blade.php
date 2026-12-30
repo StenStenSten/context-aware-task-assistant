@@ -23,6 +23,14 @@
                 class="self-start bg-white border border-gray-200 text-gray-800 p-3 rounded-2xl rounded-tl-none shadow-sm max-w-[80%]">
                 Hello! How can I help you with your tasks or habits today?
             </div>
+            @foreach($history as $chat)
+                <div class="self-end bg-blue-600 text-white p-3 rounded-2xl rounded-tr-none shadow-md max-w-[80%]">
+                    {{ $chat->message }}
+                </div>
+                <div class="self-start bg-white border border-gray-200 text-gray-800 p-3 rounded-2xl rounded-tl-none shadow-sm max-w-[80%]">
+                    {{ $chat->reply }}
+                </div>
+            @endforeach
         </div>
 
         <div id="typing-indicator" class="hidden px-6 py-2 text-xs text-gray-500 italic">
@@ -61,7 +69,7 @@
             msgDiv.className = isUser ? 'self-end bg-blue-600 text-white p-3 rounded-2xl rounded-tr-none shadow-md max-w-[80%]'
                 : 'self-start bg-white border border-gray-200 text-gray-800 p-3 rounded-2xl rounded-tl-none shadow-sm max-w-[80%]';
 
-            msgDiv.innerHTML = text;
+            msgDiv.textContent = text;
             box.appendChild(msgDiv);
             box.scrollTop = box.scrollHeight;
         }
@@ -105,8 +113,7 @@
                 try {
                     data = JSON.parse(raw);
                 } catch {
-                    console.error("chat.send: expected JSON, got", response.status, raw.slice(0, 800));
-                    appendMessage('ai', "Error: Server returned HTML instead of JSON (" + response.status + "). Open DevTools → Network → chat/send → Response (often login redirect, CSRF 419, or a PHP error page).");
+                    appendMessage('ai', "The assistant could not return a valid response. Please try again.");
                     return;
                 }
 

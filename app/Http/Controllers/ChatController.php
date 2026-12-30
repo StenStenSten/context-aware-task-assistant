@@ -31,19 +31,26 @@ class ChatController extends Controller
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
-        $message = (string) $request->input('message', '');
+        $validated = $request->validate([
+            'message' => 'required|string|max:2000',
+            'lat' => 'nullable|numeric|between:-90,90',
+            'lng' => 'nullable|numeric|between:-180,180',
+        ]);
 
-        if ($request->filled('lat') && $request->filled('lng')) {
-            $user->update(['last_lat' => $request->input('lat'), 'last_lng' => $request->input('lng')]);
+        if (isset($validated['lat'], $validated['lng'])) {
+            $user->update([
+                'last_lat' => $validated['lat'],
+                'last_lng' => $validated['lng'],
+            ]);
         }
         $user->refresh();
 
         try {
-            $reply = $this->chatAssistant->processMessage($user, $message);
+            $reply = $this->chatAssistant->processMessage($user, $validated['message']);
 
             Chat::create([
                 'user_id' => $user->id,
-                'message' => $message,
+                'message' => $validated['message'],
                 'reply' => $reply,
             ]);
 

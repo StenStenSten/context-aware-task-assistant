@@ -1,4 +1,3 @@
-
 services:
   app:
     build:
@@ -10,12 +9,12 @@ services:
       - .:/var/www/html
     environment:
       APP_ENV: local
-      APP_DEBUG: true
+      APP_DEBUG: "true"
     depends_on:
       - pgsql
       - redis
     expose:
-      - "9000"   
+      - "9000"
     command: php-fpm
 
   vite:
@@ -45,20 +44,20 @@ services:
     container_name: postgres-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: Passw0rd
-      POSTGRES_DB: task_assistant
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+      POSTGRES_DB: ${DB_DATABASE:-task_assistant}
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
 
   redis:
     image: redis:alpine
     container_name: redis-cache
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
 volumes:
   pgdata:

@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Group;
-use App\Models\User;
 use App\Models\GroupInvitation;
+use App\Models\User;
 use App\Notifications\GroupInvitationNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -14,60 +14,90 @@ class GroupInvitationController extends Controller
 {
     public function store(Request $request, Group $group)
     {
-        $request->validate([
+        $this->authorize('ownerOnly', $group);
+
+        $validated = $request->validate([
             'email' => 'required|email',
         ]);
 
-        // Already a member?
-        if ($group->users()->where('email', $request->email)->exists()) {
+        $email = Str::lower($validated['email']);
+
+        if ($group->users()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
             return back()->withErrors('User already in group.');
         }
 
-        // Already invited?
-        if (
-            GroupInvitation::where('group_id', $group->id)
-                ->where('email', $request->email)
-                ->whereNull('accepted_at')
-                ->exists()
-        ) {
+        $pending = GroupInvitation::where('group_id', $group->id)
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->whereNull('accepted_at')
+            ->where(function ($query) {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->exists();
+
+        if ($pending) {
             return back()->withErrors('Invitation already sent.');
         }
 
-        // Create invitation
+        $plainToken = Str::random(64);
+
         $invitation = GroupInvitation::create([
             'group_id' => $group->id,
-            'email' => $request->email,
-            'token' => Str::uuid(),
+            'email' => $email,
+            'token' => GroupInvitation::hashToken($plainToken),
+            'expires_at' => now()->addDays(7),
         ]);
 
-        // 🔥 Notification logic
-        if ($user = User::where('email', $request->email)->first()) {
-            // Existing user → in-app notification
+        if ($user = User::whereRaw('LOWER(email) = ?', [$email])->first()) {
             $user->notify(new GroupInvitationNotification($invitation));
         } else {
-            // No user → email notification
-            Notification::route('mail', $request->email)
-                ->notify(new GroupInvitationNotification($invitation));
+            Notification::route('mail', $email)
+                ->notify(new GroupInvitationNotification($invitation, $plainToken));
         }
 
         return back()->with('success', 'Invitation sent.');
     }
 
-    public function accept($token)
+    public function accept(Request $request, string $token)
     {
-        $invitation = GroupInvitation::where('token', $token)->firstOrFail();
+        $invitation = GroupInvitation::findByPlainToken($token);
 
-        if (!auth()->check()) {
-            return redirect()->route('login')
-                ->with('invite_token', $token);
+        if (! $invitation) {
+            abort(404);
         }
 
-        // Attach user to group (avoid duplicates)
-        $invitation->group->users()
-            ->syncWithoutDetaching(auth()->id());
+        return $this->completeAcceptance($request, $invitation);
+    }
+
+    public function acceptById(Request $request, GroupInvitation $invitation)
+    {
+        return $this->completeAcceptance($request, $invitation);
+    }
+
+    private function completeAcceptance(Request $request, GroupInvitation $invitation)
+    {
+        if ($invitation->accepted_at) {
+            return redirect()->route('groups.index')
+                ->withErrors('This invitation has already been used.');
+        }
+
+        if ($invitation->isExpired()) {
+            return redirect()->route('groups.index')
+                ->withErrors('This invitation has expired.');
+        }
+
+        $user = $request->user();
+
+        if (Str::lower($user->email) !== Str::lower($invitation->email)) {
+            abort(403, 'This invitation was sent to a different email address.');
+        }
+
+        $invitation->group->users()->syncWithoutDetaching([
+            $user->id => ['role' => 'member'],
+        ]);
 
         $invitation->update([
             'accepted_at' => now(),
+            'token' => GroupInvitation::hashToken(Str::random(64)),
         ]);
 
         return redirect()->route('groups.show', $invitation->group)
